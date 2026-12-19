@@ -91,6 +91,10 @@ def build(mode) -> Path:
 def clean() -> None:
     if BUILD_ROOT.exists():
         shutil.rmtree(BUILD_ROOT)
+    for directory, subdirectories, _ in os.walk(SOURCE):
+        if "__pycache__" in subdirectories:
+            shutil.rmtree(Path(directory) / "__pycache__")
+            subdirectories.remove("__pycache__")
     print("AI Assistant build directory cleaned.")
 
 #####################################################################
