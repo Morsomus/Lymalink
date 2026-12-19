@@ -25,6 +25,11 @@ class WinSocketService : public BackendControl
     Q_PROPERTY(bool serviceEnabled READ GetServiceEnabled NOTIFY signalServiceStatusChanged)
     Q_PROPERTY(QString lastError READ GetLastError NOTIFY signalLastErrorChanged)
     Q_PROPERTY(QVariantList activeTargetIds READ GetActiveTargetIds NOTIFY signalActiveTargetIdsChanged)
+    Q_PROPERTY(bool aiAssistantInputAvailable READ GetAIAssistantInputAvailable NOTIFY signalAIAssistantInputStateChanged)
+    Q_PROPERTY(QVariantList aiAssistantMicrophones READ GetAIAssistantMicrophones NOTIFY signalAIAssistantInputStateChanged)
+    Q_PROPERTY(QString aiAssistantShortcutDescription READ GetAIAssistantShortcutDescription NOTIFY signalAIAssistantInputStateChanged)
+    Q_PROPERTY(QString aiAssistantShortcutStatus READ GetAIAssistantShortcutStatus NOTIFY signalAIAssistantInputStateChanged)
+    Q_PROPERTY(bool aiAssistantShortcutCapture READ GetAIAssistantShortcutCapture NOTIFY signalAIAssistantInputStateChanged)
 
 public:
     explicit WinSocketService(QObject *parent = nullptr);
@@ -44,6 +49,8 @@ public:
     Q_INVOKABLE void ReloadConfig() override;
     Q_INVOKABLE void TestToast() override;
     Q_INVOKABLE void TestSound() override;
+    Q_INVOKABLE void RequestAIAssistantInputState() override;
+    Q_INVOKABLE void SetAIAssistantShortcutCapture(bool capture) override;
 
     bool GetServiceAvailable() const { return m_serviceAvailable; }
     bool GetServiceActive() const { return m_serviceActive; }
@@ -51,6 +58,11 @@ public:
     bool GetServiceEnabled() const { return m_serviceEnabled; }
     QString GetLastError() const { return m_lastError; }
     QVariantList GetActiveTargetIds() const { return m_activeTargetIds; }
+    bool GetAIAssistantInputAvailable() const { return m_aiAssistantInputAvailable; }
+    QVariantList GetAIAssistantMicrophones() const { return m_aiAssistantMicrophones; }
+    QString GetAIAssistantShortcutDescription() const { return m_aiAssistantShortcutDescription; }
+    QString GetAIAssistantShortcutStatus() const { return m_aiAssistantShortcutStatus; }
+    bool GetAIAssistantShortcutCapture() const { return m_aiAssistantShortcutCapture; }
 
 signals:
     void signalServiceAvailabilityChanged();
@@ -60,6 +72,7 @@ signals:
     void signalAchievementUnlocked(int appId, const QString &achievementKey);
     void signalTargetDataChanged(int appId);
     void signalManualAchievementDataScanFinished(int appId, bool found, const QString &reason);
+    void signalAIAssistantInputStateChanged();
 
 private:
     QLocalSocket m_socket;
@@ -74,6 +87,11 @@ private:
     bool m_serviceDisconnectExpected;
     QString m_lastError;
     QVariantList m_activeTargetIds;
+    bool m_aiAssistantInputAvailable;
+    QVariantList m_aiAssistantMicrophones;
+    QString m_aiAssistantShortcutDescription;
+    QString m_aiAssistantShortcutStatus;
+    bool m_aiAssistantShortcutCapture;
 
     void ConnectSocket();
     bool ConnectExistingBackend(int timeoutMs);
@@ -85,5 +103,6 @@ private:
     void SetServiceActive(bool active);
     void SetServiceEnabledState(bool enabled);
     void SetServiceStarting(bool starting);
+    void UpdateAIAssistantInputState(const QString &json);
     void SetLastError(const QString &error);
 };

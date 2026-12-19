@@ -6,7 +6,7 @@ This document lists third-party libraries, fonts, and assets used in Lymalink an
 
 ## Libraries
 
-### Qt 6 - Frontend
+### Qt 6
 **Modules:** Core, GUI, QML, Quick, Widgets, SQL, Network, DBus  
 **License:** GNU Lesser General Public License v3.0 (LGPL-3.0)  
 **Source / Info:** https://www.qt.io/licensing
@@ -72,6 +72,20 @@ Vulkan headers and loader are provided by the Khronos Group. Lymalink uses Vulka
 **Source / Info:** [https://github.com/nlohmann/json](https://github.com/nlohmann/json)
 
 nlohmann/json is used for parsing, manipulating, and validating JSON configuration and achievement data.
+
+---
+
+### PulseAudio Client Library
+**License:** GNU Lesser General Public License v2.1 or later (LGPL-2.1-or-later)  
+**Source / Info:** https://www.freedesktop.org/wiki/Software/PulseAudio/
+
+The AI Assistant API module uses the system-provided libpulse library to capture the selected microphone.
+
+---
+
+### AI Assistant API
+
+Includes multiple third-party libraries. License texts are bundled in `~/.local/lib/lymalink/ai-assistant/licenses/`.
 
 ---
 

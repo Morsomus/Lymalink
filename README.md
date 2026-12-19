@@ -25,6 +25,7 @@
 - **Custom database location** - Store your database anywhere, including external or network drives, to keep your data accessible across multiple systems.
 - **Export & Import** - Move your achievement data between devices or back it up in JSON format.
 - **Steam achievement import** - Import and sync your personal Steam achievements to the dashboard.
+- **AI Assistant API [experimental]** - Voice assistant powered by a local or external AI service (Ollama, OpenAI), for assistance and research with optional web search.
 
 ## Visual Showcase
 
@@ -56,6 +57,12 @@
 
 ## Table of Contents
 
+- [Implemented Features](#implemented-features)
+- [Visual Showcase](#visual-showcase)
+  - [Achievements](#achievements)
+  - [Dashboard Layouts](#dashboard-layouts)
+  - [Target Management](#target-management)
+  - [Settings](#settings)
 - [Installation - Linux](#installation---linux)
   - [Option 1: Pre-built Release (Recommended for Supported Distros)](#option-1-pre-built-release-recommended-for-supported-distros)
   - [Option 2: Building from Source](#option-2-building-from-source)
@@ -68,6 +75,7 @@
   - [Frontend](#frontend)
   - [Backend](#backend)
   - [Backend Overlay](#backend-overlay)
+  - [AI Assistant API [experimental]](#ai-assistant-api-experimental)
   - [Linux Installer](#linux-installer)
   - [Windows Installer](#windows-installer)
 - [Credits](#credits)
@@ -206,13 +214,14 @@ Current release: **v0.11.0-beta** for Linux and Windows.
 
 ## Building
 
-Use the `.sh` build scripts on Linux and the `.ps1` build scripts in Windows PowerShell.
+Four buildable projects: frontend, backend, backend-overlay, and Python ai-assistant-api module. Use the `.sh` build scripts on Linux and the `.ps1` build scripts in Windows PowerShell.
 
 1. [Frontend build guide](frontend/README.md)
 2. [Backend build guide](backend/README.md)
 3. [Backend overlay build guide](backend-overlay/README.md)
-4. [Linux installer build guide](installer/linux/README.md)
-5. [Windows installer build guide](installer/windows/README.md)
+4. [AI Assistant API build guide](ai-assistant-api/README.md)
+5. [Linux installer build guide](installer/linux/README.md)
+6. [Windows installer build guide](installer/windows/README.md)
 
 ### Frontend
 
@@ -271,9 +280,24 @@ backend-overlay/build.sh flatpak-release
 
 For Linux overlay setup, Flatpak SDK setup, and direct `make` usage, and for Windows Vulkan/Direct3D setup and deployment details, see [backend-overlay/README.md](backend-overlay/README.md).
 
+### AI Assistant API [experimental]
+
+The voice controlled AI Assistant API module connects to your AI service. Enable it through **Settings → AI Assistant API**, after configuring your service and required transcription server.
+
+```bash
+ai-assistant-api/build.sh/ps1 clean
+ai-assistant-api/build.sh/ps1 debug
+ai-assistant-api/build.sh/ps1 release
+ai-assistant-api/build.sh/ps1 deploy
+ai-assistant-api/build.sh/ps1 deploy --debug
+ai-assistant-api/build.sh/ps1 uninstall
+```
+
+See [ai-assistant-api/README.md](ai-assistant-api/README.md) for commands, runtime logs, standalone CLI usage, and integration.
+
 ### Linux Installer
 
-The `installer/linux/build.sh` script builds the frontend, backend, overlay libraries, Flatpak VulkanLayer extension, and a self-extracting user-level Linux installer:
+The `installer/linux/build.sh` script builds the frontend, backend, AI Assistant API module, overlay libraries, Flatpak VulkanLayer extension, and a self-extracting user-level Linux installer:
 
 ```bash
 installer/linux/build.sh
@@ -296,7 +320,7 @@ Chmod +x and run the generated `.run` file to install Lymalink without root. To 
 
 ### Windows Installer
 
-The `installer/windows/build.ps1` script builds the frontend, backend, x64/x86 overlay libraries, stages the Qt runtime with `windeployqt`, and creates a per-user NSIS installer:
+The `installer/windows/build.ps1` script builds the frontend, backend, AI Assistant API module, x64/x86 overlay libraries, stages the Qt runtime with `windeployqt`, and creates a per-user NSIS installer:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass

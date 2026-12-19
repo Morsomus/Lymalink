@@ -20,6 +20,7 @@ Install component build requirements first:
 - [Frontend requirements](../../frontend/README.md#windows)
 - [Backend requirements](../../backend/README.md#windows)
 - [Overlay requirements](../../backend-overlay/README.md#windows)
+- [AI Assistant API requirements](../../ai-assistant-api/README.md#requirements)
 
 Installer-only tools:
 
@@ -38,10 +39,10 @@ installer/windows/build.ps1
 
 Build flow:
 
-1. Builds frontend, backend, and backend-overlay Windows release artifacts.
+1. Builds frontend, backend, backend-overlay, and the AI Assistant API module for Windows.
 2. Stages payload in `installer/windows/build/lymalink-release/`.
-3. Bundles frontend Qt runtime with `windeployqt`.
-4. Copies backend daemon, SQLite runtime, sounds, and test icon.
+3. Bundles the shared Qt runtime with `windeployqt`.
+4. Copies backend daemon, AI Assistant API, SQLite runtime, sounds, and test icon.
 5. Copies x64 and x86 overlay libraries and injector helpers.
 6. Creates a per-user NSIS installer.
 
@@ -61,6 +62,7 @@ installer/windows/build/
 |---------|-------------|
 | Frontend executable and Qt runtime | `%LOCALAPPDATA%\Programs\Lymalink\` |
 | `lymalinkd.exe`, `sqlite3.dll`, sounds, and test icon | `%LOCALAPPDATA%\Programs\Lymalink\` |
+| AI Assistant API executable, runtime and dependencies | `%LOCALAPPDATA%\Programs\Lymalink\ai-assistant\` |
 | Overlay DLLs, injector helpers, and Vulkan manifests | `%LOCALAPPDATA%\Programs\Lymalink\overlay\` |
 | Start Menu shortcut | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Lymalink\Lymalink.lnk` |
 | Uninstaller | `%LOCALAPPDATA%\Programs\Lymalink\uninstall-lymalink.exe` |

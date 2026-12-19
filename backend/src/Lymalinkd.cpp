@@ -12,6 +12,10 @@
 #include "tools/Utils.h"
 #include "tools/parsers/SovereignParser.h"
 
+#include <QApplication>
+#include <QCoreApplication>
+#include <QMetaObject>
+
 #include <cerrno>
 #include <cctype>
 #include <chrono>
@@ -22,8 +26,6 @@
 #include <algorithm>
 #include <unordered_set>
 #if defined(_WIN32)
-    #include <QCoreApplication>
-    #include <QMetaObject>
     #include <windows.h>
     #include <tlhelp32.h>
 #else
@@ -75,7 +77,13 @@ Error Lymalinkd::Main()
 {
     Error err = Error::NoError;
 
-#if defined(_WIN32)
+#if !defined(_WIN32)
+    sigset_t mask;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGTERM);
+    sigaddset(&mask, SIGINT);
+#endif
+
     err = Init();
     if (err != Error::NoError)
     {
@@ -83,8 +91,33 @@ Error Lymalinkd::Main()
         return err;
     }
 
+    if (qobject_cast<QApplication*>(QCoreApplication::instance()))
+    {
+        m_aiAssistant.Init(QString::fromStdString(ResolveConfigPath()));
+        QObject::connect(&m_aiAssistant, &AIAssistant::signalInputStateChanged,
+            QCoreApplication::instance(), [this](const QString& json) {
+#if defined(_WIN32)
+                m_ipc.EmitAIAssistantInputStateChanged(json.toStdString());
+#else
+                m_dbus.EmitAIAssistantInputStateChanged(json.toStdString());
+#endif
+            });
+    }
+    else
+    {
+        LOG_BE(Urgency::Info, "AI Assistant unavailable without a graphical session.");
+    }
+
     m_backendRunning.store(true);
-    m_monitorThread = std::thread(&Lymalinkd::Monitor, this);
+#if !defined(_WIN32)
+    m_signalThread = std::thread(&Lymalinkd::SignalThread, this, mask);
+#endif
+    m_monitorThread = std::thread([this]() {
+        Monitor();
+        QMetaObject::invokeMethod(QCoreApplication::instance(), []() {
+            QCoreApplication::quit();
+        }, Qt::QueuedConnection);
+    });
 
     QCoreApplication::exec();
     m_backendRunning.store(false);
@@ -95,37 +128,10 @@ Error Lymalinkd::Main()
         m_monitorThread.join();
     }
 
+    m_aiAssistant.Shutdown();
     Shutdown();
+
     return err;
-#else
-	// Block SIGTERM and SIGINT from normal delivery, signal thread will read them
-    sigset_t mask;
-    sigemptyset(&mask);
-    sigaddset(&mask, SIGTERM);
-    sigaddset(&mask, SIGINT);
-    if (sigprocmask(SIG_BLOCK, &mask, nullptr) < 0)
-    {
-        LOG_BE(Urgency::Critical, "sigprocmask failed: %s", strerror(errno));
-        err = Error::UnknownError;
-        return err;
-    }
-
-    // Start backend services before monitor loop
-    err = Init();
-    if (err != Error::NoError)
-    {
-        LOG_BE(Urgency::Fatal, "Init failed, exiting.");
-        return err;
-    }
-
-    m_backendRunning.store(true);
-    m_signalThread = std::thread(&Lymalinkd::SignalThread, this, mask);
-
-    Monitor();  // Main Monitor Loop
-
-    Shutdown();
-    return err;
-#endif
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -182,6 +188,22 @@ Error Lymalinkd::Init()
         std::lock_guard<std::mutex> lock(m_targetIdsRequiringDirScanMutex);
         m_targetIdsRequiringDirScan = targetsMissingAppIdDir;
     }
+
+#if defined(_WIN32)
+    auto& aiAssistantIpc = m_ipc;
+#else
+    auto& aiAssistantIpc = m_dbus;
+#endif
+    aiAssistantIpc.onRequestAIAssistantInputState = [this]() {
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [this]() {
+            m_aiAssistant.RequestInputState();
+        }, Qt::QueuedConnection);
+    };
+    aiAssistantIpc.onSetAIAssistantShortcutCapture = [this](bool capture) {
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [this, capture]() {
+            m_aiAssistant.SetShortcutCapture(capture);
+        }, Qt::QueuedConnection);
+    };
 
 #if defined(_WIN32)
     m_ipc.onRequestActiveTargets = [this]() { OnRequestActiveTargets(); };
@@ -563,6 +585,7 @@ void Lymalinkd::Shutdown()
     // Wait signal thread to shutdown
     if (m_signalThread.joinable())
     {
+        pthread_kill(m_signalThread.native_handle(), SIGTERM);
         m_signalThread.join();
     }
 
@@ -1220,6 +1243,10 @@ void Lymalinkd::OnReloadConfig()
     {
         return;
     }
+
+    QMetaObject::invokeMethod(QCoreApplication::instance(), [this]() {
+        m_aiAssistant.ReloadConfig();
+    }, Qt::QueuedConnection);
 
     // Refresh notification sound without restarting daemon
     m_notificationSound.SetSoundPath(ResolveInstalledNotificationSoundPath());

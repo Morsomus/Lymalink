@@ -75,6 +75,29 @@ class Settings : public QObject
     Q_PROPERTY(QString targetDetailsHelpText READ GetTargetDetailsHelpText NOTIFY signalConfigChanged)
     Q_PROPERTY(QString databaseCustomPath READ GetDatabaseCustomPath NOTIFY signalConfigChanged)
     Q_PROPERTY(QString activeDatabasePath READ GetActiveDatabasePath NOTIFY signalConfigChanged)
+    Q_PROPERTY(bool aiAssistantEnabled READ GetAIAssistantEnabled NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantProtocol READ GetAIAssistantProtocol NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantBaseUrl READ GetAIAssistantBaseUrl NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantApiKey READ GetAIAssistantApiKey NOTIFY signalConfigChanged)
+    Q_PROPERTY(qint64 aiAssistantApiKeyExpiresAt READ GetAIAssistantApiKeyExpiresAt NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantModel READ GetAIAssistantModel NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantMaxTokens READ GetAIAssistantMaxTokens NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantTranscriptionProtocol READ GetAIAssistantTranscriptionProtocol NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantTranscriptionUrl READ GetAIAssistantTranscriptionUrl NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantTranscriptionModel READ GetAIAssistantTranscriptionModel NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantTranscriptionApiKey READ GetAIAssistantTranscriptionApiKey NOTIFY signalConfigChanged)
+    Q_PROPERTY(qint64 aiAssistantTranscriptionApiKeyExpiresAt READ GetAIAssistantTranscriptionApiKeyExpiresAt NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantLanguage READ GetAIAssistantLanguage NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantSpokenLanguage READ GetAIAssistantSpokenLanguage NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantMicrophone READ GetAIAssistantMicrophone NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantHotkey READ GetAIAssistantHotkey NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantOverlayPosition READ GetAIAssistantOverlayPosition NOTIFY signalConfigChanged)
+    Q_PROPERTY(int aiAssistantOverlayDurationMs READ GetAIAssistantOverlayDurationMs NOTIFY signalConfigChanged)
+    Q_PROPERTY(int aiAssistantOverlayWidth READ GetAIAssistantOverlayWidth NOTIFY signalConfigChanged)
+    Q_PROPERTY(int aiAssistantOverlayHeight READ GetAIAssistantOverlayHeight NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString aiAssistantOverlayTheme READ GetAIAssistantOverlayTheme NOTIFY signalConfigChanged)
+    Q_PROPERTY(bool aiAssistantShowErrors READ GetAIAssistantShowErrors NOTIFY signalConfigChanged)
+    Q_PROPERTY(bool aiAssistantWebEnabled READ GetAIAssistantWebEnabled NOTIFY signalConfigChanged)
 
 public:
     enum Key
@@ -126,7 +149,28 @@ public:
         LatestReleaseCheckBlockedUntil,
         WelcomeHelpText,
         TargetDetailsHelpText,
-        DatabaseCustomPath
+        DatabaseCustomPath,
+        AIAssistantEnabled,
+        AIAssistantProtocol,
+        AIAssistantBaseUrl,
+        AIAssistantApiKey,
+        AIAssistantModel,
+        AIAssistantLanguage,
+        AIAssistantHotkey,
+        AIAssistantOverlayPosition,
+        AIAssistantOverlayDurationMs,
+        AIAssistantWebEnabled,
+        AIAssistantMicrophone,
+        AIAssistantSpokenLanguage,
+        AIAssistantOverlayWidth,
+        AIAssistantOverlayHeight,
+        AIAssistantOverlayTheme,
+        AIAssistantShowErrors,
+        AIAssistantTranscriptionProtocol,
+        AIAssistantTranscriptionUrl,
+        AIAssistantTranscriptionModel,
+        AIAssistantTranscriptionApiKey,
+        AIAssistantMaxTokens
     };
     Q_ENUM(Key)
 
@@ -146,6 +190,7 @@ public:
     Q_INVOKABLE QString GetConfigFilePath() const;
     Q_INVOKABLE QVariantMap VerifyCustomDatabasePath(const QString &dbPath) const;
     Q_INVOKABLE bool SaveCustomDatabasePath(const QString &dbPath);
+    Q_INVOKABLE QString ShortcutFromKey(int key, int modifiers) const;
 
     QString GetActiveDatabasePath() const;
     QStringList GetNotificationSounds() const;
@@ -203,6 +248,29 @@ public:
     inline QString GetWelcomeHelpText() const { return m_welcomeHelpText; }
     inline QString GetTargetDetailsHelpText() const { return m_targetDetailsHelpText; }
     inline QString GetDatabaseCustomPath() const { return m_databaseCustomPath; }
+    inline bool GetAIAssistantEnabled() const { return m_aiAssistantEnabled; }
+    inline QString GetAIAssistantProtocol() const { return m_aiAssistantProtocol; }
+    inline QString GetAIAssistantBaseUrl() const { return m_aiAssistantBaseUrl; }
+    inline QString GetAIAssistantApiKey() const { return m_aiAssistantApiKey; }
+    inline qint64 GetAIAssistantApiKeyExpiresAt() const { return m_aiAssistantApiKeyExpiresAt; }
+    inline QString GetAIAssistantModel() const { return m_aiAssistantModel; }
+    inline QString GetAIAssistantMaxTokens() const { return m_aiAssistantMaxTokens; }
+    inline QString GetAIAssistantTranscriptionProtocol() const { return m_aiAssistantTranscriptionProtocol; }
+    inline QString GetAIAssistantTranscriptionUrl() const { return m_aiAssistantTranscriptionUrl; }
+    inline QString GetAIAssistantTranscriptionModel() const { return m_aiAssistantTranscriptionModel; }
+    inline QString GetAIAssistantTranscriptionApiKey() const { return m_aiAssistantTranscriptionApiKey; }
+    inline qint64 GetAIAssistantTranscriptionApiKeyExpiresAt() const { return m_aiAssistantTranscriptionApiKeyExpiresAt; }
+    inline QString GetAIAssistantLanguage() const { return m_aiAssistantLanguage; }
+    inline QString GetAIAssistantSpokenLanguage() const { return m_aiAssistantSpokenLanguage; }
+    inline QString GetAIAssistantMicrophone() const { return m_aiAssistantMicrophone; }
+    inline QString GetAIAssistantHotkey() const { return m_aiAssistantHotkey; }
+    inline QString GetAIAssistantOverlayPosition() const { return m_aiAssistantOverlayPosition; }
+    inline int GetAIAssistantOverlayDurationMs() const { return m_aiAssistantOverlayDurationMs; }
+    inline int GetAIAssistantOverlayWidth() const { return m_aiAssistantOverlayWidth; }
+    inline int GetAIAssistantOverlayHeight() const { return m_aiAssistantOverlayHeight; }
+    inline QString GetAIAssistantOverlayTheme() const { return m_aiAssistantOverlayTheme; }
+    inline bool GetAIAssistantShowErrors() const { return m_aiAssistantShowErrors; }
+    inline bool GetAIAssistantWebEnabled() const { return m_aiAssistantWebEnabled; }
 
 signals:
     void signalConfigChanged();
@@ -265,6 +333,30 @@ private:
     QString m_welcomeHelpText;
     QString m_targetDetailsHelpText;
     QString m_databaseCustomPath;
+    
+    bool m_aiAssistantEnabled;
+    QString m_aiAssistantProtocol;
+    QString m_aiAssistantBaseUrl;
+    QString m_aiAssistantApiKey;
+    qint64 m_aiAssistantApiKeyExpiresAt;
+    QString m_aiAssistantModel;
+    QString m_aiAssistantMaxTokens;
+    QString m_aiAssistantTranscriptionProtocol;
+    QString m_aiAssistantTranscriptionUrl;
+    QString m_aiAssistantTranscriptionModel;
+    QString m_aiAssistantTranscriptionApiKey;
+    qint64 m_aiAssistantTranscriptionApiKeyExpiresAt;
+    QString m_aiAssistantLanguage;
+    QString m_aiAssistantSpokenLanguage;
+    QString m_aiAssistantHotkey;
+    QString m_aiAssistantMicrophone;
+    QString m_aiAssistantOverlayPosition;
+    int m_aiAssistantOverlayDurationMs;
+    int m_aiAssistantOverlayWidth;
+    int m_aiAssistantOverlayHeight;
+    QString m_aiAssistantOverlayTheme;
+    bool m_aiAssistantShowErrors;
+    bool m_aiAssistantWebEnabled;
 
     void SetDefaults();
     QString ResolveDefaultNotificationSound() const;
@@ -272,6 +364,7 @@ private:
     bool SaveSteamWebApiKey(const QString &webApiKey);
     bool SaveSteamImportAutoSyncWebApiKey(const QString &webApiKey);
     QString SteamImportAutoSyncEncryptionKey() const;
+    bool SaveAIAssistantApiKey(const QVariant &value, bool transcription = false);
     void SavePlainValues();
     bool SaveEncryptedWebApiKey(const QString &webApiKey);
     void LoadEncryptedValueState();

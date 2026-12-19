@@ -85,11 +85,15 @@ CMakeLists.txt.user*
 # VSCode
 .vscode/
 
+# Python
+__pycache__
+
 # Custom
 a_notes/
 frontend/build/
 backend/build/
 backend-overlay/build/
+ai-assistant-api/build/
 installer/windows/build/
 installer/linux/build/
 imgui

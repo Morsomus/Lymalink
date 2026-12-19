@@ -53,6 +53,7 @@ public:
     void EmitGameStateChanged(const std::vector<int32_t>& appids, const std::string& state);
     void EmitTargetDataChanged(int32_t appid);
     void EmitManualAchievementDataScanFinished(int32_t appid, bool found, const std::string& reason);
+    void EmitAIAssistantInputStateChanged(const std::string& json);
 
     // Callbacks
     std::function<void()> onRequestActiveTargets;
@@ -63,6 +64,8 @@ public:
     std::function<void()> onTestToast;
     std::function<void()> onTestSound;
     std::function<bool()> onIsFaulted;
+    std::function<void()> onRequestAIAssistantInputState;
+    std::function<void(bool)> onSetAIAssistantShortcutCapture;
 
 private:
     std::unique_ptr<sdbus::IConnection> m_connection;

@@ -1,0 +1,13 @@
+#########################################################
+# File: requirements.txt
+# Date: 2026-12-19
+# Author: Morsomus
+# Copyright: see /LICENSE
+# Description: Python dependencies for the AI Assistant module
+#########################################################
+
+requests==2.34.2
+ddgs==9.16.1
+trafilatura==2.4.0
+pyinstaller==6.22.3
+soundcard==0.4.6

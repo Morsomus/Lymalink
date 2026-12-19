@@ -37,6 +37,7 @@ endif()
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Sql Widgets)
 find_package(SQLite3 REQUIRED)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 qt_standard_project_setup()
 
 qt_add_executable(lymalinkd
@@ -65,14 +66,22 @@ qt_add_executable(lymalinkd
     src/tools/parsers/SSEParser.cpp src/tools/parsers/SSEParser.h
     src/tools/parsers/TenokeParser.cpp src/tools/parsers/TenokeParser.h
     src/tools/parsers/SovereignParser.cpp src/tools/parsers/SovereignParser.h
+    src/service/ai-assistant/AIAssistant.cpp src/service/ai-assistant/AIAssistant.h
+    src/service/ai-assistant/components/AIAssistantWorker.cpp src/service/ai-assistant/components/AIAssistantWorker.h
+    src/service/ai-assistant/components/AIAssistantOverlay.cpp src/service/ai-assistant/components/AIAssistantOverlay.h
+    src/service/hotkeys/GlobalHotkey.cpp src/service/hotkeys/GlobalHotkey.h
+    src/service/hotkeys/platform/WinGlobalHotkey.cpp src/service/hotkeys/platform/WinGlobalHotkey.h
+    ../frontend/src/tools/Encryption.cpp ../frontend/src/tools/Encryption.h
 )
 qt_add_resources(lymalinkd "lymalinkd_resources"
     PREFIX /qt/qml/Lymalink
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/../frontend"
-    FILES "${CMAKE_CURRENT_SOURCE_DIR}/../frontend/res/fonts/Inter/Inter-VariableFont_opsz,wght.ttf"
+    FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/../frontend/res/fonts/Inter/Inter-VariableFont_opsz,wght.ttf"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../frontend/res/fonts/Inter/Inter-Italic-VariableFont_opsz,wght.ttf"
 )
 target_include_directories(lymalinkd PRIVATE src ../frontend/src ../backend-overlay/include ${MINIAUDIO_DIR})
-target_link_libraries(lymalinkd PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Sql Qt6::Widgets SQLite::SQLite3 ole32 windowscodecs advapi32)
+target_link_libraries(lymalinkd PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Sql Qt6::Widgets SQLite::SQLite3 OpenSSL::Crypto ole32 windowscodecs advapi32)
 target_compile_definitions(lymalinkd PRIVATE
     LYMALINK_PROJECT_URL="https://github.com/Morsomus/Lymalink"
     LYMALINK_LEGAL_COPYRIGHT="Licensed under GNU GPLv3"

@@ -21,9 +21,13 @@ sudo apt install \
   libgdk-pixbuf-2.0-dev \
   libsdbus-c++-dev \
   libsqlite3-dev \
+  libssl-dev \
   libsystemd-dev \
   make \
-  pkg-config
+  pkg-config \
+  qt6-base-dev \
+  qt6-base-dev-tools \
+  libx11-dev
 ```
 
 ### Build Script
@@ -110,14 +114,14 @@ preserved.
 - CMake
 - Ninja
 - Qt 6 MSVC kit, including `qmake.exe`
-- vcpkg with `sqlite3:x64-windows`
+- vcpkg with `sqlite3:x64-windows` and `openssl:x64-windows`
 - Build Tools for Visual Studio 2022 with MSVC x64/x86 tools, a Windows SDK, and CMake tools
 
-Set `VCPKG_ROOT`, then install SQLite:
+Set `VCPKG_ROOT`, then install SQLite and OpenSSL:
 
 ```powershell
 $env:VCPKG_ROOT = 'C:\path\to\vcpkg'
-& "$env:VCPKG_ROOT\vcpkg.exe" install sqlite3:x64-windows
+& "$env:VCPKG_ROOT\vcpkg.exe" install sqlite3:x64-windows openssl:x64-windows
 ```
 
 To persist the vcpkg path:
@@ -162,7 +166,7 @@ Build outputs:
 .\backend\build.ps1 uninstall
 ```
 
-`deploy` installs `lymalinkd.exe`, `sqlite3.dll`, sounds, and test icon to `%LOCALAPPDATA%\Programs\Lymalink`. `start` runs daemon independently for current session. `logs` follows `%LOCALAPPDATA%\Lymalink\logs\lymalink-backend.log`. `uninstall` removes backend files only; frontend files, configuration, database, and logs remain.
+`deploy` installs `lymalinkd.exe`, `sqlite3.dll`, sounds, and test icon to `%LOCALAPPDATA%\Programs\Lymalink`. `start` runs daemon independently for current session. `logs` follows `%LOCALAPPDATA%\Lymalink\logs\lymalink-backend.log`. `uninstall` removes backend files only; frontend files, configuration, database, AI Assistant API module, and logs remain.
 
 ## Backend Layout
 
@@ -196,7 +200,25 @@ backend
 │   │   └── OverlayNotifier.h
 │   ├── service
 │   │   ├── SystemdNotify.cpp
-│   │   └── SystemdNotify.h
+│   │   ├── SystemdNotify.h
+│   │   ├── ai-assistant
+│   │   │   ├── AIAssistant.cpp
+│   │   │   ├── AIAssistant.h
+│   │   │   └── components
+│   │   │       ├── AIAssistantWorker.cpp
+│   │   │       ├── AIAssistantWorker.h
+│   │   │       ├── AIAssistantOverlay.cpp
+│   │   │       └── AIAssistantOverlay.h
+│   │   └── hotkeys
+│   │       ├── GlobalHotkey.cpp
+│   │       ├── GlobalHotkey.h
+│   │       └── platform
+│   │           ├── PortalGlobalHotkey.cpp
+│   │           ├── PortalGlobalHotkey.h
+│   │           ├── WinGlobalHotkey.cpp
+│   │           ├── WinGlobalHotkey.h
+│   │           ├── X11GlobalHotkey.cpp
+│   │           └── X11GlobalHotkey.h
 │   ├── tools
 │   │   ├── Logger.cpp
 │   │   ├── Logger.h

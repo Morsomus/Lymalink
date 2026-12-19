@@ -144,6 +144,7 @@ rm -f \
 # Remove data directories and cleanup empty folders
 rm -rf "$SOUND_DIR"
 rm -rf "$FRONTEND_DIR"
+rm -rf "$APP_LIB_DIR/ai-assistant"
 rm -f "$APP_DATA_DIR/.installer-sounds" "$APP_DATA_DIR/.backend-sounds"
 rmdir "$LIB_DIR/x86_64-linux-gnu" >/dev/null 2>&1 || true
 rmdir "$LIB_DIR/i386-linux-gnu" >/dev/null 2>&1 || true

@@ -16,6 +16,9 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusReply>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTimer>
 #include <QVariant>
 #include <QThread>
@@ -40,6 +43,11 @@ DBusService::DBusService(QObject *parent) : BackendControl(parent)
     m_serviceEnabled = false;
     m_lastError = "";
     m_activeTargetIds = {};
+    m_aiAssistantInputAvailable = false;
+    m_aiAssistantMicrophones = {};
+    m_aiAssistantShortcutDescription = "";
+    m_aiAssistantShortcutStatus = "";
+    m_aiAssistantShortcutCapture = false;
 
     // Poll backend availability so UI recovers when daemon starts later
     m_pingTimer = new QTimer(this);
@@ -357,7 +365,56 @@ void DBusService::TestSound()
 }
 
 /////////////////////////////////////////////////////////////////////
+
+void DBusService::RequestAIAssistantInputState()
+{
+    if (!m_serviceAvailable)
+    {
+        return;
+    }
+    QDBusMessage message = QDBusMessage::createMethodCall(
+        DBUS_BUS_NAME,
+        DBUS_OBJECT_PATH,
+        DBUS_INTERFACE,
+        QStringLiteral("RequestAIAssistantInputState")
+    );
+    QDBusConnection::sessionBus().asyncCall(message, m_pingTimeoutMs);
+}
+
+/////////////////////////////////////////////////////////////////////
+
+void DBusService::SetAIAssistantShortcutCapture(bool capture)
+{
+    if (!m_serviceAvailable)
+    {
+        return;
+    }
+    QDBusMessage message = QDBusMessage::createMethodCall(
+        DBUS_BUS_NAME,
+        DBUS_OBJECT_PATH,
+        DBUS_INTERFACE,
+        QStringLiteral("SetAIAssistantShortcutCapture")
+    );
+    message << capture;
+    QDBusConnection::sessionBus().asyncCall(message, m_pingTimeoutMs);
+}
+
+/////////////////////////////////////////////////////////////////////
 //////////////////////////// PRIVATE SLOTS //////////////////////////
+/////////////////////////////////////////////////////////////////////
+
+void DBusService::OnAIAssistantInputStateChanged(const QString &json)
+{
+    const QJsonDocument document = QJsonDocument::fromJson(json.toUtf8());
+    m_aiAssistantInputAvailable = document.isObject();
+    const QJsonObject state = document.object();
+    m_aiAssistantMicrophones = state.value("microphones").toArray().toVariantList();
+    m_aiAssistantShortcutDescription = state.value("shortcutDescription").toString();
+    m_aiAssistantShortcutStatus = state.value("shortcutStatus").toString();
+    m_aiAssistantShortcutCapture = state.value("capturingShortcut").toBool();
+    emit signalAIAssistantInputStateChanged();
+}
+
 /////////////////////////////////////////////////////////////////////
 
 void DBusService::OnPingFinished(QDBusPendingCallWatcher *watcher)
@@ -567,6 +624,21 @@ void DBusService::ConnectDaemonSignals()
     {
         qWarning() << "DBusService::ConnectDaemonSignals: failed to subscribe to ManualAchievementDataScanFinished";
         SetLastError(QStringLiteral("Could not listen for background service scan results."));
+    }
+
+    const bool aiAssistantInputConnected = sessionBus.connect(
+        QString::fromLatin1(DBUS_BUS_NAME),
+        QString::fromLatin1(DBUS_OBJECT_PATH),
+        QString::fromLatin1(DBUS_INTERFACE),
+        QStringLiteral("AIAssistantInputStateChanged"),
+        this,
+        SLOT(OnAIAssistantInputStateChanged(QString))
+    );
+
+    if (!aiAssistantInputConnected)
+    {
+        qWarning() << "DBusService::ConnectDaemonSignals: failed to subscribe to AIAssistantInputStateChanged";
+        SetLastError(QStringLiteral("Could not listen for background service AI Assistant API input updates."));
     }
 }
 
@@ -832,6 +904,15 @@ void DBusService::SetServiceAvailable(bool available)
 
     // Clear stale active targets when daemon disappears
     m_serviceAvailable = available;
+    if (available)
+    {
+        RequestAIAssistantInputState();
+    }
+    else
+    {
+        OnAIAssistantInputStateChanged({});
+    }
+
     if (!available && !m_activeTargetIds.empty())
     {
         m_activeTargetIds.clear();

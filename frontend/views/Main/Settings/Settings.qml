@@ -22,6 +22,8 @@ Item {
 
     // Internals _____________________________________________
     property string pendingSteamWebApiKey: ""
+    property string aiAssistantApiKeyStatus: ""
+    property string aiAssistantTranscriptionApiKeyStatus: ""
     property string achievementTransportStatus: ""
     property string pendingAchievementImportPath: ""
     property string customDatabasePathStatus: ""
@@ -37,7 +39,31 @@ Item {
     readonly property var overlayPositionLabels: [qsTr("Top-left"), qsTr("Top-center"), qsTr("Top-right"), qsTr("Bottom-right"), qsTr("Bottom-center"), qsTr("Bottom-left")]
     readonly property var overlayExitAnimationValues: ["slide-out", "fade-out"]
     readonly property var overlayExitAnimationLabels: [qsTr("Slide out"), qsTr("Fade out")]
+    readonly property var aiAssistantLanguageOptions: [
+        { value: "auto", answer: "auto", label: qsTr("Auto") },
+        { value: "en", answer: "English", label: qsTr("English") },
+        { value: "fi", answer: "Finnish", label: qsTr("Finnish") },
+        { value: "sv", answer: "Swedish", label: qsTr("Swedish") },
+        { value: "no", answer: "Norwegian", label: qsTr("Norwegian") },
+        { value: "da", answer: "Danish", label: qsTr("Danish") },
+        { value: "de", answer: "German", label: qsTr("German") },
+        { value: "fr", answer: "French", label: qsTr("French") },
+        { value: "es", answer: "Spanish", label: qsTr("Spanish") },
+        { value: "pt", answer: "Portuguese", label: qsTr("Portuguese") },
+        { value: "it", answer: "Italian", label: qsTr("Italian") },
+        { value: "nl", answer: "Dutch", label: qsTr("Dutch") },
+        { value: "pl", answer: "Polish", label: qsTr("Polish") },
+        { value: "uk", answer: "Ukrainian", label: qsTr("Ukrainian") },
+        { value: "ru", answer: "Russian", label: qsTr("Russian") },
+        { value: "tr", answer: "Turkish", label: qsTr("Turkish") },
+        { value: "ar", answer: "Arabic", label: qsTr("Arabic") },
+        { value: "hi", answer: "Hindi", label: qsTr("Hindi") },
+        { value: "zh", answer: "Chinese", label: qsTr("Chinese") },
+        { value: "ja", answer: "Japanese", label: qsTr("Japanese") },
+        { value: "ko", answer: "Korean", label: qsTr("Korean") }
+    ]
     readonly property var steamImportAutoSyncIntervalOptions: [15, 30, 60, 180, 360, 720, 1440]
+    readonly property var aiAssistantApiKeyDurationOptions: [1, 3, 7, 14, 30, 60]
     readonly property var emulatorTargetDetailsMetaOptions: [
         { value: "status", label: qsTr("Status") },
         { value: "type", label: qsTr("Type") },
@@ -56,11 +82,118 @@ Item {
 
     signal achievementImportCompleted(var addedTargets)
 
+    function saveAIAssistantSetting(key, value) {
+        const saved = ctxSettings.SaveValue(key, value)
+        if (saved && backendServiceReady) {
+            ctxBackendService.ReloadConfig()
+        }
+        return saved
+    }
+
+    function saveAIAssistantMaxTokens() {
+        if (id_aiAssistantMaxTokens.text === "" || id_aiAssistantMaxTokens.acceptableInput) {
+            if (id_aiAssistantMaxTokens.text !== ctxSettings.aiAssistantMaxTokens) {
+                id_root.saveAIAssistantSetting(Settings.AIAssistantMaxTokens, id_aiAssistantMaxTokens.text)
+            }
+        }
+        id_aiAssistantMaxTokens.text = Qt.binding(function() { return ctxSettings.aiAssistantMaxTokens })
+    }
+
+    function saveAIAssistantOverlayWidth() {
+        if (id_aiAssistantOverlayWidth.acceptableInput) {
+            const value = Number.fromLocaleString(Qt.locale(), id_aiAssistantOverlayWidth.text)
+            if (value !== ctxSettings.aiAssistantOverlayWidth) {
+                id_root.saveAIAssistantSetting(Settings.AIAssistantOverlayWidth, value)
+            }
+        }
+        id_aiAssistantOverlayWidth.text = Qt.binding(function() { return String(ctxSettings.aiAssistantOverlayWidth) })
+    }
+
+    function saveAIAssistantOverlayHeight() {
+        if (id_aiAssistantOverlayHeight.acceptableInput) {
+            const value = Number.fromLocaleString(Qt.locale(), id_aiAssistantOverlayHeight.text)
+            if (value !== ctxSettings.aiAssistantOverlayHeight) {
+                id_root.saveAIAssistantSetting(Settings.AIAssistantOverlayHeight, value)
+            }
+        }
+        id_aiAssistantOverlayHeight.text = Qt.binding(function() { return String(ctxSettings.aiAssistantOverlayHeight) })
+    }
+
+    function saveAIAssistantOverlayDuration() {
+        if (id_aiAssistantOverlayDuration.acceptableInput) {
+            const value = Number.fromLocaleString(Qt.locale(), id_aiAssistantOverlayDuration.text) * 1000
+            if (value !== ctxSettings.aiAssistantOverlayDurationMs) {
+                id_root.saveAIAssistantSetting(Settings.AIAssistantOverlayDurationMs, value)
+            }
+        }
+        id_aiAssistantOverlayDuration.text = Qt.binding(function() { return String(Math.round(ctxSettings.aiAssistantOverlayDurationMs / 1000)) })
+    }
+
+    function beginAIAssistantShortcutCapture() {
+        if (id_aiAssistantShortcut.captureRequested) {
+            return
+        }
+        id_aiAssistantShortcut.captureRequested = true
+        id_aiAssistantShortcut.capturing = false
+        id_aiAssistantShortcut.candidate = ""
+        id_aiAssistantShortcut.candidateKey = 0
+        id_aiAssistantShortcut.candidateDown = false
+        id_aiAssistantShortcut.forceActiveFocus()
+        ctxBackendService.SetAIAssistantShortcutCapture(true)
+    }
+
+    function cancelAIAssistantShortcutCapture() {
+        if (!id_aiAssistantShortcut.captureRequested) {
+            return
+        }
+        id_aiAssistantShortcut.captureRequested = false
+        id_aiAssistantShortcut.capturing = false
+        id_aiAssistantShortcut.candidate = ""
+        id_aiAssistantShortcut.candidateDown = false
+        if (backendServiceHealthy) {
+            ctxBackendService.SetAIAssistantShortcutCapture(false)
+        }
+    }
+
     function saveSteamWebApiKey(apiKey, passcode) {
         ctxSettings.SetTempEncryptionKey(passcode)
         if (ctxSettings.SaveValue(Settings.SteamWebApiKey, apiKey)) {
             id_webApiKeyInput.completeApply(apiKey)
         }
+    }
+
+    function saveAIAssistantApiKey(apiKey, transcription) {
+        const statusProperty = transcription ? "aiAssistantTranscriptionApiKeyStatus" : "aiAssistantApiKeyStatus"
+        const duration = transcription ? id_aiAssistantTranscriptionApiKeyDuration : id_aiAssistantApiKeyDuration
+        const input = transcription ? id_aiAssistantTranscriptionApiKeyInput : id_aiAssistantApiKeyInput
+        id_root[statusProperty] = ""
+        if (apiKey.trim().length > 0 && duration.currentIndex < 0) {
+            id_root[statusProperty] = qsTr("Select when the saved key expires in Lymalink.")
+            return
+        }
+
+        const value = apiKey.trim().length === 0 ? "reset" : {
+            "apiKey": apiKey,
+            "durationDays": aiAssistantApiKeyDurationOptions[duration.currentIndex]
+        }
+        if (!saveAIAssistantSetting(transcription ? Settings.AIAssistantTranscriptionApiKey : Settings.AIAssistantApiKey, value)) {
+            id_root[statusProperty] = qsTr("API key could not be saved.")
+            return
+        }
+
+        input.completeApply(apiKey.trim())
+        duration.currentIndex = -1
+    }
+
+    function aiAssistantApiKeyExpiryText(transcription) {
+        const expiresAt = transcription ? ctxSettings.aiAssistantTranscriptionApiKeyExpiresAt : ctxSettings.aiAssistantApiKeyExpiresAt
+        if (expiresAt <= 0) {
+            return ""
+        }
+        if (expiresAt <= Date.now() / 1000) {
+            return qsTr("Expired. Enter the API key again.")
+        }
+        return qsTr("Active until %1.").arg(Qt.formatDateTime(new Date(expiresAt * 1000), Qt.DefaultLocaleShortDate))
     }
 
     function steamImportAutoSyncExpiryText() {
@@ -260,6 +393,33 @@ Item {
         }
 
         ctxSettings.SaveValue(targetType === "Steam" ? Settings.TargetDetailsSteamMetaFields : Settings.TargetDetailsEmulatorMetaFields, fields)
+    }
+
+    Connections {
+        target: id_root.Window.window
+
+        function onActiveChanged() {
+            if (!id_root.Window.window.active) {
+                id_root.cancelAIAssistantShortcutCapture()
+            }
+        }
+    }
+
+    Connections {
+        target: ctxBackendService
+
+        function onSignalAIAssistantInputStateChanged() {
+            if (!id_aiAssistantShortcut.captureRequested) {
+                return
+            }
+            if (ctxBackendService.aiAssistantShortcutCapture) {
+                id_aiAssistantShortcut.capturing = true
+            } else if (id_aiAssistantShortcut.capturing) {
+                id_aiAssistantShortcut.captureRequested = false
+                id_aiAssistantShortcut.capturing = false
+                id_aiAssistantShortcut.candidate = ""
+            }
+        }
     }
 
     /////////////////////////////////////////////////////////////////////
@@ -1288,6 +1448,597 @@ Item {
                         }
 
                         C_SettingRow {}
+                    }
+
+                    // AI Assistant API
+                    C_SettingsSection {
+                        title: qsTr("AI Assistant API")
+                        infoText: qsTr("Connect to local or external AI and speech transcription services for voice assistance and web research. Configure each service's API protocol, address, model and authentication as required.")
+
+                        C_SettingRow {
+                            label: qsTr("AI Assistant API")
+                            tooltip: qsTr("Enable the voice assistant.")
+                            CustomSwitch {
+                                checked: ctxSettings.aiAssistantEnabled
+                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onToggled: id_root.saveAIAssistantSetting(Settings.AIAssistantEnabled, checked)
+                            }
+                        }
+
+                        C_SettingRow {}
+
+                        C_SettingRow {
+                            label: qsTr("AI API protocol")
+                            tooltip: qsTr("API format supported by the AI service: Ollama Native or OpenAI Compatible.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomComboBox {
+                                model: ["Ollama Native", "OpenAI Compatible"]
+                                p_tooltipText: parent.tooltip
+                                currentIndex: ctxSettings.aiAssistantProtocol === "openai" ? 1 : 0
+                                implicitWidth: 180
+                                onActivated: (index) => {
+                                    const protocol = index === 0 ? "ollama" : "openai"
+                                    ctxSettings.SaveValue(Settings.AIAssistantProtocol, protocol)
+                                    ctxSettings.SaveValue(Settings.AIAssistantBaseUrl, index === 0 ? "http://localhost:11434/api" : "http://localhost:11434/v1")
+                                    if (id_root.backendServiceReady) {
+                                        ctxBackendService.ReloadConfig()
+                                    }
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Transcript API protocol")
+                            tooltip: qsTr("API format supported by the transcription service.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomComboBox {
+                                model: ["whisper.cpp", "OpenAI Compatible"]
+                                currentIndex: ctxSettings.aiAssistantTranscriptionProtocol === "openai" ? 1 : 0
+                                p_tooltipText: parent.tooltip
+                                implicitWidth: 180
+                                onActivated: (index) => {
+                                    ctxSettings.SaveValue(Settings.AIAssistantTranscriptionProtocol, index === 0 ? "whispercpp" : "openai")
+                                    ctxSettings.SaveValue(Settings.AIAssistantTranscriptionUrl, index === 0 ? "http://127.0.0.1:8080/inference" : "http://127.0.0.1:8080/v1/audio/transcriptions")
+                                    if (index === 0) {
+                                        ctxSettings.SaveValue(Settings.AIAssistantTranscriptionModel, "")
+                                    } else if (ctxSettings.aiAssistantTranscriptionModel === "") {
+                                        ctxSettings.SaveValue(Settings.AIAssistantTranscriptionModel, "whisper-1")
+                                    }
+                                    if (id_root.backendServiceReady) {
+                                        ctxBackendService.ReloadConfig()
+                                    }
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("AI API address")
+                            tooltip: qsTr("Base URL of the AI service. Common paths are /v1 for OpenAI Compatible and /api for Ollama Native.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomTextField {
+                                implicitWidth: 230
+                                text: ctxSettings.aiAssistantBaseUrl
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onEditingFinished: {
+                                    if (text !== ctxSettings.aiAssistantBaseUrl) {
+                                        id_root.saveAIAssistantSetting(Settings.AIAssistantBaseUrl, text)
+                                    }
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Transcript API address")
+                            tooltip: qsTr("Complete transcription URL, including /inference for whisper.cpp or /audio/transcriptions for OpenAI Compatible.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomTextField {
+                                implicitWidth: 230
+                                text: ctxSettings.aiAssistantTranscriptionUrl
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onEditingFinished: {
+                                    if (text !== ctxSettings.aiAssistantTranscriptionUrl) {
+                                        id_root.saveAIAssistantSetting(Settings.AIAssistantTranscriptionUrl, text)
+                                    }
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("AI API key")
+                            tooltip: qsTr("Authentication key for the AI service. Not required by services without authentication.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            ColumnLayout {
+                                spacing: 4
+
+                                C_ApplyInput {
+                                    id: id_aiAssistantApiKeyInput
+
+                                    fieldWidth: 200
+                                    enableMasking: true
+                                    completeOnApply: false
+                                    initiallyMasked: ctxSettings.aiAssistantApiKey !== ""
+                                    onApplyClicked: (text) => id_root.saveAIAssistantApiKey(text, false)
+                                }
+
+                                Label {
+                                    text: id_root.aiAssistantApiKeyStatus || id_root.aiAssistantApiKeyExpiryText(false)
+                                    visible: text.length > 0
+                                    color: Themes.settings.colors.sectionInfo
+                                    font.pixelSize: Themes.settings.fontSizes.sectionInfo
+                                    wrapMode: Text.WordWrap
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Transcript API key")
+                            tooltip: qsTr("Authentication key for the transcription service. Leave empty when authentication is not required.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            ColumnLayout {
+                                spacing: 4
+                                C_ApplyInput {
+                                    id: id_aiAssistantTranscriptionApiKeyInput
+
+                                    fieldWidth: 200
+                                    enableMasking: true
+                                    completeOnApply: false
+                                    initiallyMasked: ctxSettings.aiAssistantTranscriptionApiKey !== ""
+                                    onApplyClicked: (text) => id_root.saveAIAssistantApiKey(text, true)
+                                }
+                                Label {
+                                    text: id_root.aiAssistantTranscriptionApiKeyStatus || id_root.aiAssistantApiKeyExpiryText(true)
+                                    visible: text.length > 0
+                                    color: Themes.settings.colors.sectionInfo
+                                    font.pixelSize: Themes.settings.fontSizes.sectionInfo
+                                    wrapMode: Text.WordWrap
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("AI API key expiry")
+                            tooltip: qsTr("Time until Lymalink removes the saved key. Does not revoke the key at the AI service.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomComboBox {
+                                id: id_aiAssistantApiKeyDuration
+
+                                model: id_root.aiAssistantApiKeyDurationOptions
+                                currentIndex: -1
+                                displayText: currentIndex >= 0 ? qsTr("%1 days").arg(model[currentIndex]) : qsTr("Duration")
+                                p_textFromValue: function(value, index) { return qsTr("%1 days").arg(value) }
+                                p_tooltipText: parent.tooltip
+                                implicitWidth: 180
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Transcript API key expiry")
+                            tooltip: qsTr("Time until Lymalink removes the saved transcription key. Does not revoke the key at the service.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomComboBox {
+                                id: id_aiAssistantTranscriptionApiKeyDuration
+
+                                model: id_root.aiAssistantApiKeyDurationOptions
+                                currentIndex: -1
+                                displayText: currentIndex >= 0 ? qsTr("%1 days").arg(model[currentIndex]) : qsTr("Duration")
+                                p_textFromValue: function(value, index) { return qsTr("%1 days").arg(value) }
+                                p_tooltipText: parent.tooltip
+                                implicitWidth: 180
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("AI Model")
+                            tooltip: qsTr("Model name or ID accepted by the AI service.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomTextField {
+                                implicitWidth: 230
+                                text: ctxSettings.aiAssistantModel
+                                onEditingFinished: {
+                                    if (text !== ctxSettings.aiAssistantModel) {
+                                        id_root.saveAIAssistantSetting(Settings.AIAssistantModel, text)
+                                    }
+                                }
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Transcript Model")
+                            tooltip: qsTr("Transcription model ID. whisper.cpp uses its server-loaded model.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomTextField {
+                                implicitWidth: 230
+                                enabled: ctxSettings.aiAssistantTranscriptionProtocol === "openai"
+                                text: ctxSettings.aiAssistantTranscriptionModel
+                                placeholderText: enabled ? "whisper-1" : qsTr("Server-selected")
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onEditingFinished: {
+                                    if (text !== ctxSettings.aiAssistantTranscriptionModel) {
+                                        id_root.saveAIAssistantSetting(Settings.AIAssistantTranscriptionModel, text)
+                                    }
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("AI max tokens")
+                            tooltip: qsTr("Maximum generated tokens per AI response. Leave empty for the service default. Must fit the model's supported limit.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomTextField {
+                                id: id_aiAssistantMaxTokens
+
+                                implicitWidth: 80
+                                text: ctxSettings.aiAssistantMaxTokens
+                                placeholderText: qsTr("Default")
+                                validator: RegularExpressionValidator { regularExpression: /^[1-9][0-9]*$/ }
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onEditingFinished: id_root.saveAIAssistantMaxTokens()
+                                onActiveFocusChanged: {
+                                    if (!activeFocus) {
+                                        id_root.saveAIAssistantMaxTokens()
+                                    }
+                                }
+                            }
+                        }
+
+                        C_SettingRow {}
+
+                        C_SettingRow {
+                            label: qsTr("Microphone")
+                            tooltip: qsTr("Recording device. Auto uses the system default, also used if the selected microphone is unavailable.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            Timer {
+                                interval: 5000
+                                repeat: true
+                                triggeredOnStart: true
+                                running: ctxSettings.aiAssistantEnabled && id_root.visible && id_root.backendServiceHealthy
+                                onTriggered: ctxBackendService.RequestAIAssistantInputState()
+                            }
+                            CustomComboBox {
+                                implicitWidth: 230
+                                enabled: id_root.backendServiceHealthy && ctxBackendService.aiAssistantInputAvailable
+                                model: {
+                                    const devices = [{ id: "", name: qsTr("Auto (system default)") }]
+                                    if (id_root.backendServiceHealthy) {
+                                        for (const device of ctxBackendService.aiAssistantMicrophones) {
+                                            devices.push(device)
+                                        }
+                                    }
+                                    return devices
+                                }
+                                currentIndex: {
+                                    for (let i = 0; i < model.length; ++i) {
+                                        if (model[i].id === ctxSettings.aiAssistantMicrophone) {
+                                            return i
+                                        }
+                                    }
+                                    return 0
+                                }
+                                p_textFromValue: function(value, index) { return value.name }
+                                p_tooltipText: currentIndex === 0 && ctxSettings.aiAssistantMicrophone !== "" ? qsTr("The selected microphone is unavailable. The system default will be used.") : parent.tooltip
+                                onActivated: (index) => id_root.saveAIAssistantSetting(Settings.AIAssistantMicrophone, model[index].id)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Push to Talk Key")
+                            tooltip: qsTr("Hold to record a voice request - release to submit.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomTextField {
+                                id: id_aiAssistantShortcut
+
+                                property bool captureRequested: false
+                                property bool capturing: false
+                                property string candidate: ""
+                                property int candidateKey: 0
+                                property bool candidateDown: false
+
+                                implicitWidth: 230
+                                enabled: ctxSettings.aiAssistantEnabled && id_root.backendServiceHealthy && ctxBackendService.aiAssistantInputAvailable
+                                readOnly: true
+                                selectByMouse: false
+                                activeFocusOnPress: false
+                                text: captureRequested ? (capturing ? (candidate || qsTr("Press push-to-talk key…"))
+                                    : qsTr("Preparing key capture…"))
+                                    : (ctxBackendService.aiAssistantShortcutDescription|| ctxBackendService.aiAssistantShortcutStatus || ctxSettings.aiAssistantHotkey)
+
+                                onActiveFocusChanged: {
+                                    if (!activeFocus) {
+                                        id_root.cancelAIAssistantShortcutCapture()
+                                    }
+                                }
+                                onVisibleChanged: {
+                                    if (!visible) {
+                                        id_root.cancelAIAssistantShortcutCapture()
+                                    }
+                                }
+                                onEnabledChanged: {
+                                    if (!enabled) {
+                                        id_root.cancelAIAssistantShortcutCapture()
+                                    }
+                                }
+                                Component.onDestruction: id_root.cancelAIAssistantShortcutCapture()
+
+                                Timer {
+                                    interval: 15000
+                                    running: id_aiAssistantShortcut.captureRequested
+                                    onTriggered: id_root.cancelAIAssistantShortcutCapture()
+                                }
+
+                                TapHandler {
+                                    onTapped: id_root.beginAIAssistantShortcutCapture()
+                                }
+
+                                Keys.priority: Keys.BeforeItem
+                                Keys.onShortcutOverride: (event) => { event.accepted = captureRequested }
+                                Keys.onPressed: (event) => {
+                                    if (!captureRequested) {
+                                        event.accepted = false
+                                        return
+                                    }
+                                    event.accepted = true
+                                    if (event.isAutoRepeat) {
+                                        return
+                                    }
+                                    if (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                                        id_root.cancelAIAssistantShortcutCapture()
+                                        event.accepted = event.key === Qt.Key_Escape
+                                        return
+                                    }
+                                    if (capturing && candidate === "") {
+                                        candidate = ctxSettings.ShortcutFromKey(event.key, event.modifiers)
+                                        if (candidate !== "") {
+                                            candidateKey = event.key
+                                            candidateDown = true
+                                        }
+                                    }
+                                }
+                                Keys.onReleased: (event) => {
+                                    if (!capturing) {
+                                        event.accepted = captureRequested
+                                        return
+                                    }
+                                    event.accepted = true
+                                    if (event.isAutoRepeat) {
+                                        return
+                                    }
+                                    if (event.key === candidateKey) {
+                                        candidateDown = false
+                                    }
+                                    const modifiers = Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier
+                                    let heldModifiers = event.modifiers & modifiers
+                                    if (event.key === Qt.Key_Control) {
+                                        heldModifiers &= ~Qt.ControlModifier
+                                    }
+                                    if (event.key === Qt.Key_Alt) {
+                                        heldModifiers &= ~Qt.AltModifier
+                                    }
+                                    if (event.key === Qt.Key_Shift) {
+                                        heldModifiers &= ~Qt.ShiftModifier
+                                    }
+                                    if (event.key === Qt.Key_Meta) {
+                                        heldModifiers &= ~Qt.MetaModifier
+                                    }
+                                    if (candidate !== "" && !candidateDown && heldModifiers === 0) {
+                                        if (id_root.saveAIAssistantSetting(Settings.AIAssistantHotkey, candidate)) {
+                                            id_root.cancelAIAssistantShortcutCapture()
+                                            focus = false
+                                        }
+                                    }
+                                }
+
+                                HoverHandler { id: id_aiAssistantShortcutHover }
+                                CustomTooltip {
+                                    p_active: id_aiAssistantShortcutHover.hovered
+                                    p_delay: 600
+                                    p_text: (ctxBackendService.aiAssistantShortcutDescription === ""
+                                        && ctxBackendService.aiAssistantShortcutStatus !== ""
+                                        ? ctxBackendService.aiAssistantShortcutStatus + "\n" : "")
+                                        + qsTr("Click, then press F1–F12, A–Z or 0–9 with optional Ctrl/Alt/Shift/Meta. Escape cancels.")
+                                }
+
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Web search")
+                            tooltip: qsTr("Enable web searches and page reading for AI responses.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomSwitch {
+                                checked: ctxSettings.aiAssistantWebEnabled
+                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onToggled: id_root.saveAIAssistantSetting(Settings.AIAssistantWebEnabled, checked)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Show errors")
+                            visible: ctxSettings.aiAssistantEnabled
+                            tooltip: qsTr("Show errors in the assistant window.")
+                            CustomSwitch {
+                                checked: ctxSettings.aiAssistantShowErrors
+                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onToggled: id_root.saveAIAssistantSetting(Settings.AIAssistantShowErrors, checked)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Spoken language")
+                            tooltip: qsTr("Language used for speech recognition. Auto detects the spoken language.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomComboBox {
+                                implicitWidth: 230
+                                model: id_root.aiAssistantLanguageOptions
+                                currentIndex: {
+                                    for (let i = 0; i < model.length; ++i) {
+                                        if (model[i].value === ctxSettings.aiAssistantSpokenLanguage) {
+                                            return i
+                                        }
+                                    }
+                                    return 0
+                                }
+                                p_textFromValue: function(value, index) { return value.label }
+                                p_tooltipText: parent.tooltip
+                                onActivated: (index) => id_root.saveAIAssistantSetting(Settings.AIAssistantSpokenLanguage, model[index].value)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Answer language")
+                            tooltip: qsTr("Language of AI responses. Auto uses the language of the request.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomComboBox {
+                                implicitWidth: 230
+                                model: id_root.aiAssistantLanguageOptions
+                                currentIndex: {
+                                    for (let i = 0; i < model.length; ++i) {
+                                        if (model[i].answer === ctxSettings.aiAssistantLanguage) {
+                                            return i
+                                        }
+                                    }
+                                    return 0
+                                }
+                                p_textFromValue: function(value, index) { return value.label }
+                                p_tooltipText: parent.tooltip
+                                onActivated: (index) => id_root.saveAIAssistantSetting(Settings.AIAssistantLanguage, model[index].answer)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Overlay position")
+                            tooltip: qsTr("Overlay position of the assistant window.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomComboBox {
+                                model: id_root.overlayPositionValues
+                                currentIndex: id_root.overlayPositionIndex(ctxSettings.aiAssistantOverlayPosition)
+                                p_tooltipText: parent.tooltip
+                                implicitWidth: 180
+                                p_textFromValue: function(value, index) { return id_root.overlayPositionLabels[index] }
+                                onActivated: (index) => id_root.saveAIAssistantSetting(Settings.AIAssistantOverlayPosition, model[index])
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Overlay theme")
+                            tooltip: qsTr("Overlay color scheme.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomComboBox {
+                                model: ["blue", "charcoal"]
+                                p_tooltipText: parent.tooltip
+                                currentIndex: ctxSettings.aiAssistantOverlayTheme === "charcoal" ? 1 : 0
+                                implicitWidth: 180
+                                p_textFromValue: function(value, index) { return index === 1 ? qsTr("Charcoal") : qsTr("Blue") }
+                                onActivated: (index) => id_root.saveAIAssistantSetting(Settings.AIAssistantOverlayTheme, model[index])
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Overlay width (px)")
+                            visible: ctxSettings.aiAssistantEnabled
+                            tooltip: qsTr("Overlay width in logical pixels, limited to available screen space.")
+                            CustomTextField {
+                                id: id_aiAssistantOverlayWidth
+
+                                implicitWidth: 80
+                                text: ctxSettings.aiAssistantOverlayWidth
+                                validator: IntValidator { bottom: 420; top: 1000 }
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onEditingFinished: id_root.saveAIAssistantOverlayWidth()
+                                onActiveFocusChanged: {
+                                    if (!activeFocus) {
+                                        id_root.saveAIAssistantOverlayWidth()
+                                    }
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Maximum overlay height (px)")
+                            visible: ctxSettings.aiAssistantEnabled
+                            tooltip: qsTr("Maximum window height for responses and errors. Longer content scrolls within the window.")
+                            CustomTextField {
+                                id: id_aiAssistantOverlayHeight
+
+                                implicitWidth: 80
+                                text: ctxSettings.aiAssistantOverlayHeight
+                                validator: IntValidator { bottom: 340; top: 900 }
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onEditingFinished: id_root.saveAIAssistantOverlayHeight()
+                                onActiveFocusChanged: {
+                                    if (!activeFocus) {
+                                        id_root.saveAIAssistantOverlayHeight()
+                                    }
+                                }
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Answer visibility (seconds)")
+                            tooltip: qsTr("Display duration for responses and errors. Hovering over the window pauses the countdown.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomTextField {
+                                id: id_aiAssistantOverlayDuration
+
+                                implicitWidth: 80
+                                text: Math.round(ctxSettings.aiAssistantOverlayDurationMs / 1000)
+                                validator: IntValidator { bottom: 1; top: 600 }
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onEditingFinished: id_root.saveAIAssistantOverlayDuration()
+                                onActiveFocusChanged: {
+                                    if (!activeFocus) {
+                                        id_root.saveAIAssistantOverlayDuration()
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // Backend Service

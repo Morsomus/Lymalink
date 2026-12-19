@@ -31,6 +31,7 @@ ARCH="x86_64"
 
 FRONTEND_BINARY="$ROOT_DIR/frontend/build/release/bin/Lymalink"
 BACKEND_BUILD_BIN_DIR="$ROOT_DIR/backend/build/release/bin"
+AI_ASSISTANT_BUNDLE_DIR="$ROOT_DIR/ai-assistant-api/build/release/bin/ai-assistant"
 OVERLAY_BUILD_BIN_DIR="$ROOT_DIR/backend-overlay/build/release/bin"
 OVERLAY_BUILD_BIN_DIR_I386="$ROOT_DIR/backend-overlay/build/release-i386/bin"
 OVERLAY_FLATPAK_BUILD_DIR="$ROOT_DIR/backend-overlay/build/flatpak"
@@ -632,6 +633,7 @@ case "${1:-}" in
         "$ROOT_DIR/frontend/build.sh" clean
         "$ROOT_DIR/backend/build.sh" clean
         "$ROOT_DIR/backend-overlay/build.sh" clean
+        "$ROOT_DIR/ai-assistant-api/build.sh" clean
         rm -rf "$BUILD_DIR"
         exit 0
         ;;
@@ -645,7 +647,7 @@ case "${1:-}" in
 esac
 
 # Require all build tools
-for command_name in cmake cp file find flatpak g++ grep ldd make makeself pkg-config readlink sed sha256sum sort strip wc; do
+for command_name in cmake cp file find flatpak g++ grep ldd make makeself pkg-config python3 readlink sed sha256sum sort strip wc; do
     require_command "$command_name"
 done
 
@@ -662,12 +664,17 @@ INSTALLER_PATH="$BUILD_DIR/lymalink-installer-${VERSION}-${BUILD_HOST_TAG}-${ARC
 # Resolve and validate Qt
 QMAKE_PATH="$(resolve_qmake)"
 check_qt_version "$QMAKE_PATH"
+if [ "$(pkg-config --modversion Qt6Core)" != "$("$QMAKE_PATH" -query QT_VERSION)" ]; then
+    echo "==> ERROR: Backend pkg-config and frontend qmake must use the same Qt version." >&2
+    exit 1
+fi
 
 # Clean component build outputs before compiling anything for the installer.
 echo "==> Cleaning release component build artifacts..."
 "$ROOT_DIR/backend-overlay/build.sh" clean
 "$ROOT_DIR/backend/build.sh" clean
 "$ROOT_DIR/frontend/build.sh" clean
+"$ROOT_DIR/ai-assistant-api/build.sh" clean
 
 # Build release binaries
 echo "==> Building frontend release..."
@@ -675,6 +682,9 @@ echo "==> Building frontend release..."
 
 echo "==> Building backend release..."
 "$ROOT_DIR/backend/build.sh" release
+
+echo "==> Building ai-assistant api..."
+"$ROOT_DIR/ai-assistant-api/build.sh" release
 
 echo "==> Building overlay release..."
 "$ROOT_DIR/backend-overlay/build.sh" release
@@ -685,6 +695,7 @@ echo "==> Building Flatpak overlay release..."
 # Validate required build outputs
 require_file "$FRONTEND_BINARY"
 require_file "$BACKEND_BUILD_BIN_DIR/lymalinkd"
+require_file "$AI_ASSISTANT_BUNDLE_DIR/lymalink-ai-assistant"
 require_file "$ROOT_DIR/backend-overlay/lymalink-overlay.sh"
 validate_overlay_artifact_set "$OVERLAY_BUILD_BIN_DIR" 64 "native x86_64"
 validate_overlay_artifact_set "$OVERLAY_BUILD_BIN_DIR_I386" 32 "native i386"
@@ -716,6 +727,8 @@ mkdir -p \
 cp "$SCRIPT_DIR/install.sh" "$RELEASE_DIR/install.sh"
 cp "$SCRIPT_DIR/uninstall.sh" "$RELEASE_DIR/uninstall.sh"
 cp "$BACKEND_BUILD_BIN_DIR/lymalinkd" "$RELEASE_DIR/bin/lymalinkd"
+mkdir -p "$RELEASE_DIR/lib/lymalink/ai-assistant"
+cp -a "$AI_ASSISTANT_BUNDLE_DIR/." "$RELEASE_DIR/lib/lymalink/ai-assistant/"
 cp "$ROOT_DIR/backend-overlay/lymalink-overlay.sh" "$RELEASE_DIR/bin/lymalink-overlay"
 
 # Copy native overlay libraries

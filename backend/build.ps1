@@ -122,7 +122,7 @@ function Initialize-MsvcX64Environment {
 
 function Resolve-Vcpkg {
     if ([string]::IsNullOrWhiteSpace($env:VCPKG_ROOT)) {
-        throw "VCPKG_ROOT is not set. Install sqlite with: vcpkg install sqlite3:x64-windows"
+        throw "VCPKG_ROOT is not set. Install dependencies with: vcpkg install sqlite3:x64-windows openssl:x64-windows"
     }
 
     $root = [System.IO.Path]::GetFullPath($env:VCPKG_ROOT)
@@ -133,12 +133,14 @@ function Resolve-Vcpkg {
         $toolchain,
         (Join-Path $installed "include\sqlite3.h"),
         (Join-Path $installed "lib\sqlite3.lib"),
+        (Join-Path $installed "include\openssl\evp.h"),
+        (Join-Path $installed "lib\libcrypto.lib"),
         (Join-Path $installed "bin\sqlite3.dll"),
         (Join-Path $installed "debug\bin\sqlite3.dll")
     )
 
     if (@($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }).Count -gt 0) {
-        throw "sqlite3:x64-windows is missing. Run: & `"$root\vcpkg.exe`" install sqlite3:x64-windows"
+        throw "Windows dependencies are missing. Run: & `"$root\vcpkg.exe`" install sqlite3:x64-windows openssl:x64-windows"
     }
 
     return [PSCustomObject]@{
@@ -410,6 +412,12 @@ function Deploy {
     New-Item -ItemType Directory -Force -Path $installDir | Out-Null
     Copy-Item -LiteralPath (Get-BinaryPath $mode) -Destination (Join-Path $installDir "lymalinkd.exe") -Force
     Copy-Item -LiteralPath $runtime -Destination (Join-Path $installDir "sqlite3.dll") -Force
+
+    $cryptoRuntime = @(Get-ChildItem -LiteralPath (Split-Path -Parent $runtime) -Filter "libcrypto*.dll" -File)
+    if ($cryptoRuntime.Count -eq 0) {
+        throw "OpenSSL crypto runtime not found beside: $runtime"
+    }
+    $cryptoRuntime | Copy-Item -Destination $installDir -Force
 
     $soundDir = Join-Path $installDir "sounds"
     if (Test-Path -LiteralPath $soundDir) {

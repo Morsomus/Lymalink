@@ -31,6 +31,7 @@ public:
     void EmitGameStateChanged(const std::vector<int>& targetIds, const std::string& state);
     void EmitTargetDataChanged(int targetId);
     void EmitManualAchievementDataScanFinished(int targetId, bool found, const std::string& reason);
+    void EmitAIAssistantInputStateChanged(const std::string& json);
 
     std::function<void(int)> onReloadTarget;
     std::function<void()> onRequestActiveTargets;
@@ -42,6 +43,8 @@ public:
     std::function<void()> onTestSound;
     std::function<void()> onShutdown;
     std::function<bool()> onIsFaulted;
+    std::function<void()> onRequestAIAssistantInputState;
+    std::function<void(bool)> onSetAIAssistantShortcutCapture;
 
 private:
     QLocalServer m_server;

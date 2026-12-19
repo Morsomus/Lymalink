@@ -351,6 +351,7 @@ package_for_library() {
         apt:libQt6Quick*.so.*) echo "libqt6quick6" ;;
         apt:libQt6Sql.so.*) echo "libqt6sql6" ;;
         apt:libQt6Widgets.so.*) echo "libqt6widgets6" ;;
+        apt:libpulse.so.*) echo "libpulse0" ;;
         apt:libvulkan.so.*) echo "libvulkan1" ;;
         apt:libGL.so.*) echo "libgl1" ;;
         apt:libOpenGL.so.*) echo "libopengl0" ;;
@@ -387,6 +388,7 @@ package_for_library() {
         apt:libstdc++.so.*) echo "libstdc++6" ;;
 
         dnf:libQt6*.so.*) echo "qt6-qtbase qt6-qtdeclarative qt6-qtquickcontrols2" ;;
+        dnf:libpulse.so.*) echo "pulseaudio-libs" ;;
         dnf:libvulkan.so.*) echo "vulkan-loader" ;;
         dnf:libGL.so.*) echo "libglvnd-glx" ;;
         dnf:libEGL.so.*) echo "libglvnd-egl" ;;
@@ -409,6 +411,7 @@ package_for_library() {
         dnf:libstdc++.so.*) echo "libstdc++" ;;
 
         zypper:libQt6*.so.*) echo "libQt6Core6 libQt6Gui6 libQt6Qml6 libQt6Quick6 libqt6-qtdeclarative" ;;
+        zypper:libpulse.so.*) echo "libpulse0" ;;
         zypper:libvulkan.so.*) echo "libvulkan1" ;;
         zypper:libGL.so.*) echo "Mesa-libGL1" ;;
         zypper:libEGL.so.*) echo "Mesa-libEGL1" ;;
@@ -437,6 +440,7 @@ package_for_library() {
         zypper:libstdc++.so.*) echo "libstdc++6" ;;
 
         pacman:libQt6*.so.*) echo "qt6-base qt6-declarative qt6-quickcontrols2" ;;
+        pacman:libpulse.so.*) echo "libpulse" ;;
         pacman:libvulkan.so.*) echo "vulkan-icd-loader" ;;
         pacman:libGL.so.*|pacman:libEGL.so.*) echo "libglvnd" ;;
         pacman:libX11.so.*) echo "libx11" ;;
@@ -938,6 +942,40 @@ check_frontend_elf_dependencies() {
 
 ##############################################################################
 
+check_ai_assistant_elf_dependencies() {
+    local artifact
+    local output
+    local missing=0
+
+    local ldconfig_command
+    # Check the target machine for libpulse so installation cannot pass with a missing microphone dependency
+    ldconfig_command="$(command -v ldconfig || printf '%s' /sbin/ldconfig)"
+    if ! "$ldconfig_command" -p 2>/dev/null | grep -E 'libpulse\.so\.0 .*x86-64' >/dev/null; then
+        add_unique_missing_library "libpulse.so.0"
+        missing=1
+    fi
+
+    while IFS= read -r artifact; do
+        if ! output="$(LD_LIBRARY_PATH="$SCRIPT_DIR/lib/lymalink/ai-assistant/_internal" ldd "$artifact" 2>&1)"; then
+            if ! printf '%s\n' "$output" | grep -Eq 'version `.* not found|=>[[:space:]]*not found'; then
+                echo "==> ERROR: Unable to inspect AI Assistant runtime dependencies for $artifact" >&2
+                printf '%s\n' "$output" >&2
+                exit 1
+            fi
+        fi
+
+        if ! check_ldd_output "$output"; then
+            missing=1
+        fi
+    done < <(find "$SCRIPT_DIR/lib/lymalink/ai-assistant" -type f \( -name 'lymalink-ai-assistant' -o -name '*.so' -o -name '*.so.*' \) | sort)
+
+    if [ "$missing" -ne 0 ]; then
+        return 1
+    fi
+}
+
+##############################################################################
+
 check_native_elf_dependencies() {
     local artifact
     local output
@@ -1273,6 +1311,9 @@ for payload_file in \
     "$FRONTEND_BINARY" \
     "$FRONTEND_QT_BUILD_VERSION_FILE" \
     "$SCRIPT_DIR/bin/lymalinkd" \
+    "$SCRIPT_DIR/lib/lymalink/ai-assistant/lymalink-ai-assistant" \
+    "$SCRIPT_DIR/lib/lymalink/ai-assistant/_internal/base_library.zip" \
+    "$SCRIPT_DIR/lib/lymalink/ai-assistant/requirements.lock.txt" \
     "$SCRIPT_DIR/bin/lymalink-overlay" \
     "$SCRIPT_DIR/uninstall.sh" \
     "$SCRIPT_DIR/lib/lymalink-overlay.so" \
@@ -1314,6 +1355,9 @@ check_frontend_plugin_bundle
 if ! check_frontend_elf_dependencies; then
     : # ignore non-zero exit
 fi
+if ! check_ai_assistant_elf_dependencies; then
+    : # ignore non-zero exit
+fi
 if ! check_native_elf_dependencies; then
     : # ignore non-zero exit
 fi
@@ -1326,6 +1370,7 @@ stop_running_lymalink_processes
 echo "==> Installing Lymalink files..."
 rm -rf "$SOUND_DIR"
 rm -rf "$FRONTEND_DIR"
+rm -rf "$APP_LIB_DIR/ai-assistant"
 mkdir -p "$BIN_DIR" "$LIB_DIR" "$LIB_DIR/i386-linux-gnu" "$APP_LIB_DIR" "$FRONTEND_DIR" "$SERVICE_DIR" "$VULKAN_DIR" "$ICON_DIR" "$APPLICATION_DIR" "$SOUND_DIR"
 rm -f "$APP_DATA_DIR/.installer-sounds" "$APP_DATA_DIR/.backend-sounds"
 install -m 755 "$SCRIPT_DIR/bin/Lymalink" "$BIN_DIR/Lymalink"
@@ -1333,6 +1378,7 @@ install -m 755 "$SCRIPT_DIR/bin/lymalinkd" "$BIN_DIR/lymalinkd"
 install -m 755 "$SCRIPT_DIR/bin/lymalink-overlay" "$BIN_DIR/lymalink-overlay"
 install -m 755 "$SCRIPT_DIR/uninstall.sh" "$BIN_DIR/uninstall-lymalink"
 cp -a "$SCRIPT_DIR/lib/lymalink/frontend/." "$FRONTEND_DIR/"
+cp -a "$SCRIPT_DIR/lib/lymalink/ai-assistant" "$APP_LIB_DIR/ai-assistant"
 install -m 755 "$SCRIPT_DIR/lib/lymalink-overlay.so" "$LIB_DIR/lymalink-overlay.so"
 install -m 755 "$SCRIPT_DIR/lib/lymalink-overlay-opengl.so" "$LIB_DIR/lymalink-overlay-opengl.so"
 install -m 755 "$SCRIPT_DIR/lib/lymalink-overlay-preloader.so" "$LIB_DIR/lymalink-overlay-preloader.so"

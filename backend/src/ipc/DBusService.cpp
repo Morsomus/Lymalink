@@ -31,6 +31,8 @@ DBusService::DBusService() :
     onTestToast = nullptr;
     onTestSound = nullptr;
     onIsFaulted = nullptr;
+    onRequestAIAssistantInputState = nullptr;
+    onSetAIAssistantShortcutCapture = nullptr;
 }
 
 DBusService::~DBusService()
@@ -117,6 +119,24 @@ Error DBusService::Init()
                     OnTestSound();
                 }),
 
+            sdbus::registerMethod("RequestAIAssistantInputState")
+                .implementedAs([this]()
+                {
+                    if (onRequestAIAssistantInputState)
+                    {
+                        onRequestAIAssistantInputState();
+                    }
+                }),
+            sdbus::registerMethod("SetAIAssistantShortcutCapture")
+                .withInputParamNames("capture")
+                .implementedAs([this](bool capture)
+                {
+                    if (onSetAIAssistantShortcutCapture)
+                    {
+                        onSetAIAssistantShortcutCapture(capture);
+                    }
+                }),
+
             sdbus::registerSignal("AchievementUnlocked")
                 .withParameters<int32_t, std::string>("targetId", "key"),
 
@@ -127,7 +147,10 @@ Error DBusService::Init()
                 .withParameters<int32_t>("targetId"),
 
             sdbus::registerSignal("ManualAchievementDataScanFinished")
-                .withParameters<int32_t, bool, std::string>("targetId", "found", "reason")
+                .withParameters<int32_t, bool, std::string>("targetId", "found", "reason"),
+
+            sdbus::registerSignal("AIAssistantInputStateChanged")
+                .withParameters<std::string>("json")
 
         ).forInterface(DBUS_INTERFACE);
 
@@ -276,6 +299,16 @@ void DBusService::EmitManualAchievementDataScanFinished(int32_t targetId, bool f
     catch (const sdbus::Error& e)
     {
         LOG_BE(Urgency::Critical, "EmitManualAchievementDataScanFinished failed: %s", e.what());
+    }
+}
+
+/////////////////////////////////////////////////////////////////////
+
+void DBusService::EmitAIAssistantInputStateChanged(const std::string& json)
+{
+    if (m_object)
+    {
+        m_object->emitSignal("AIAssistantInputStateChanged").onInterface(DBUS_INTERFACE).withArguments(json);
     }
 }
 

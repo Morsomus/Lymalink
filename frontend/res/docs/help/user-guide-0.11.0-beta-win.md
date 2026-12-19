@@ -12,7 +12,7 @@
 | --- | --- |
 | **Dashboard** | View tracked targets and achievement progress. |
 | **Statistics** | View playtime, achievement progress, and activity for Emulator and Steam Import targets. |
-| **Settings** | Configure app, display, background service, customization, notifications, Steam import, and updates. |
+| **Settings** | Configure app, display, background service, customization, notifications, Steam import, AI Assistant API, and updates. |
 | **Currently Playing** | Displays the active tracked game. |
 | **Service Status** | Shows background service status. Click to open Settings. |
 | **Update Available** | Opens the latest release when automatic update checks find one. |
@@ -174,7 +174,57 @@ It is highly recommended to verify that achievement overlay notifications are wo
 If notification popups cause crashes or other issues, please open an issue.
 ###
 
+##
+## AI Assistant API (Experimental)
+
+Connects Lymalink to a local or external AI service for voice assistance, including answering questions and researching information online. Requires a configured AI service, a model and a separate speech transcription server.
+
 ###
+### Requirements
+
+- Running Lymalink background service and enabled AI Assistant API.
+- Microphone with Windows desktop-app microphone access enabled.
+- Local or external AI service supporting the OpenAI-compatible or Ollama API, with an available model.
+- Reachable whisper.cpp or OpenAI-compatible transcription service, with a speech recognition model.
+
+###
+### Configure the AI Service
+
+- **External service:** Configure the provider's protocol, base URL, model ID and API key under **Settings → AI Assistant API**.
+- **Local service:** Requires a compatible model server and a downloaded model suitable for the hardware. [Ollama](https://docs.ollama.com/api/introduction) uses **Ollama Native** at `http://localhost:11434/api` or **OpenAI Compatible** at `http://localhost:11434/v1`, with the downloaded model's name. Default local Ollama requires no API key.
+- **AI max tokens:** Empty uses the service default. Explicit limits must be positive and supported by the model.
+
+###
+### Configure Speech Transcription
+
+- **Transcript API address** requires the complete transcription endpoint URL.
+- **External service:** Use **OpenAI Compatible** with the service's complete transcription endpoint, model ID and required API key.
+- **Local whisper.cpp:** Use the server's endpoint, such as `http://127.0.0.1:8080/inference`, with the model and authentication configured on the server.
+
+Install Git, CMake and Visual Studio 2022 C++ Build Tools. In PowerShell, build [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server), download a multilingual model and start the server:
+
+```powershell
+git clone https://github.com/ggml-org/whisper.cpp.git
+cd whisper.cpp
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=ON
+cmake --build build --config Release --target whisper-server --parallel
+Invoke-WebRequest -Uri https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -OutFile models/ggml-small.bin
+.\build\bin\Release\whisper-server.exe -m models\ggml-small.bin --host 127.0.0.1 --port 8080 -l auto
+```
+
+###
+### Use
+
+Configure **Push to Talk Key** in Settings. Hold the key, wait for **Listening**, then speak. Release to submit.
+
+Closing the popup during processing cancels the request. Hovering pauses the visibility countdown. **Web search** is off by default.
+
+Enable **Track in Background** to continue using voice assistance after closing the Dashboard.
+
+###
+
+---
+
 # Frequently Asked Questions & Troubleshooting
 
 ###
@@ -225,6 +275,7 @@ This can happen as a false positive with programs that provide in-game overlays 
 ###
 ### Can I use Lymalink without the Dashboard?
 Yes. In Settings, you can allow the background service to run independently by enabling 'Track in Background'. The Dashboard is entirely optional once tracking has been configured.
+AI Assistant API voice assistance also remains available while the background service is running and the configured AI and transcription services are reachable.
 
 ###
 ### Lymalink was not active during gameplay, and I may have missed an achievement!
@@ -248,6 +299,10 @@ Lymalink currently fully/partially supports parsing local achievement files gene
 ### Do I need a Steam API key?
 * **For Steam Import:** **Yes.** If you want to use the Steam Import feature to fetch your library and official achievements, you must configure your Steam ID and Steam Web API key in the Settings menu.
 * **For Emulator created achievement files:** No. Achievement file tracking does not require a Steam API key, as covers and baseline achievement lists are downloaded from publicly accessible APIs.
+
+###
+### Why is AI Assistant API not responding?
+Check that the feature is enabled and the background service is running. Verify both services' protocols, addresses, models and credentials, and confirm they are reachable. For capture errors, check the selected microphone, mute state and Windows desktop-app microphone permission. If the push-to-talk key is unavailable, choose another key combination in Settings.
 
 ###
 ### Support & Development

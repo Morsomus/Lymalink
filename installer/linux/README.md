@@ -36,6 +36,7 @@ Install component build requirements first:
 - [Frontend requirements](../../frontend/README.md#dependencies)
 - [Backend requirements](../../backend/README.md#dependencies)
 - [Overlay requirements](../../backend-overlay/README.md#dependencies)
+- [AI Assistant API requirements](../../ai-assistant-api/README.md#requirements)
 
 Installer-only packages, using your distro package manager:
 
@@ -56,13 +57,14 @@ into the generated installer filename. There is no distro whitelist.
 
 Build flow:
 
-1. Builds frontend, backend, and native x86_64/i386 overlay release artifacts.
+1. Builds frontend, backend, AI Assistant API module, and native x86_64/i386 overlay release artifacts.
 2. Builds Flatpak x86_64/i386 overlay artifacts.
 3. Stages payload in `installer/linux/build/lymalink-release/`.
 4. Bundles frontend Qt libraries, plugins, QML imports, and ICU runtime.
-5. Stores frontend build Qt version in payload metadata.
-6. Builds Flatpak VulkanLayer extension bundle with x86_64 and i386 libraries.
-7. Creates self-extracting installer with `makeself`.
+5. Stages the AI Assistant API bundle.
+6. Stores frontend build Qt version in payload metadata.
+7. Builds Flatpak VulkanLayer extension bundle with x86_64 and i386 libraries.
+8. Creates self-extracting installer with `makeself`.
 
 Version comes from root [VERSION](../../VERSION).
 
@@ -88,6 +90,8 @@ Target systems need:
 - Flatpak
 - Native runtime libraries needed by backend and overlay, such as Vulkan, GL,
   D-Bus, `systemd`, GDK Pixbuf, and sdbus-c++
+- AI Assistant API voice input needs `libpulse` and a running PulseAudio-compatible
+  server, including PipeWire's PulseAudio server
 - 32-bit Vulkan/GL/GDK Pixbuf/libstdc++ runtime libraries for native 32-bit
   overlay support
 - Frontend host libraries intentionally not bundled, such as OpenSSL,
@@ -124,6 +128,7 @@ The installer reloads user `systemd` units. It does not enable or start
 |---------|-------------|
 | `Lymalink`, `lymalinkd`, `lymalink-overlay`, `uninstall-lymalink` | `~/.local/bin/` |
 | Frontend binary, Qt runtime, QML imports, plugins, ICU, and Qt build metadata | `~/.local/lib/lymalink/frontend/` |
+| AI Assistant API executable, runtime and dependencies | `~/.local/lib/lymalink/ai-assistant/` |
 | Native x86_64 and launcher overlay `.so` files | `~/.local/lib/` |
 | Native i386 overlay `.so` files | `~/.local/lib/i386-linux-gnu/` |
 | Vulkan manifests | `${XDG_DATA_HOME:-~/.local/share}/vulkan/implicit_layer.d/lymalink_overlay.x86_64.json`, `lymalink_overlay.x86.json` |

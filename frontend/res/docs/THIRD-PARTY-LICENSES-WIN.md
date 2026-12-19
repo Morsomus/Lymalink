@@ -6,7 +6,7 @@ This document lists third-party libraries, fonts, and assets used in Lymalink an
 
 ## Libraries
 
-### Qt 6 - Frontend
+### Qt 6
 **Modules:** Core, GUI, QML, Quick, Widgets, SQL, Network, Quick Controls 2  
 **License:** GNU Lesser General Public License v3.0 (LGPL-3.0)  
 **Source / Info:** https://www.qt.io/licensing
@@ -82,6 +82,12 @@ Vulkan headers and loader are provided by the Khronos Group. Lymalink uses Vulka
 **Source / Info:** https://nsis.sourceforge.io/License / https://nsis.sourceforge.io/
 
 NSIS is used to build the per-user Windows installer and uninstaller for Lymalink.
+
+---
+
+### AI Assistant API
+
+Includes multiple third-party libraries. License texts are bundled in `%LOCALAPPDATA%\Programs\Lymalink\ai-assistant\licenses\`.
 
 ---
 

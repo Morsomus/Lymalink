@@ -30,4 +30,6 @@ public:
     virtual void ReloadConfig() = 0;
     virtual void TestToast() = 0;
     virtual void TestSound() = 0;
+    virtual void RequestAIAssistantInputState() = 0;
+    virtual void SetAIAssistantShortcutCapture(bool capture) = 0;
 };

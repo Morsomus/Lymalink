@@ -18,6 +18,10 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QKeySequence>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
 #include <QWindow>
 
 /////////////////////////////////////////////////////////////////////
@@ -292,6 +296,28 @@ bool Settings::LoadConfig()
 
     m_settings.beginGroup(GROUP_DATABASE);
     m_databaseCustomPath = m_settings.value("CustomDBPath", m_databaseCustomPath).toString().trimmed();
+    m_settings.endGroup();
+
+    m_settings.beginGroup(GROUP_AI_ASSISTANT);
+    m_aiAssistantEnabled = m_settings.value("Enabled", m_aiAssistantEnabled).toBool();
+    m_aiAssistantProtocol = m_settings.value("Protocol", m_aiAssistantProtocol).toString();
+    m_aiAssistantBaseUrl = m_settings.value("BaseUrl", m_aiAssistantBaseUrl).toString();
+    m_aiAssistantModel = m_settings.value("Model", m_aiAssistantModel).toString();
+    m_aiAssistantMaxTokens = m_settings.value("MaxTokens", m_aiAssistantMaxTokens).toString();
+    m_aiAssistantTranscriptionProtocol = m_settings.value("TranscriptionProtocol", m_aiAssistantTranscriptionProtocol).toString();
+    m_aiAssistantTranscriptionUrl = m_settings.value("TranscriptionUrl", m_aiAssistantTranscriptionUrl).toString();
+    m_aiAssistantTranscriptionModel = m_settings.value("TranscriptionModel", m_aiAssistantTranscriptionModel).toString();
+    m_aiAssistantLanguage = m_settings.value("Language", m_aiAssistantLanguage).toString();
+    m_aiAssistantSpokenLanguage = m_settings.value("SpokenLanguage", m_aiAssistantSpokenLanguage).toString();
+    m_aiAssistantMicrophone = m_settings.value("Microphone", m_aiAssistantMicrophone).toString();
+    m_aiAssistantHotkey = m_settings.value("Hotkey", m_aiAssistantHotkey).toString();
+    m_aiAssistantOverlayPosition = m_settings.value("OverlayPosition", m_aiAssistantOverlayPosition).toString();
+    m_aiAssistantOverlayDurationMs = m_settings.value("OverlayDurationMs", m_aiAssistantOverlayDurationMs).toInt();
+    m_aiAssistantOverlayWidth = m_settings.value("OverlayWidth", m_aiAssistantOverlayWidth).toInt();
+    m_aiAssistantOverlayHeight = m_settings.value("OverlayHeight", m_aiAssistantOverlayHeight).toInt();
+    m_aiAssistantOverlayTheme = m_settings.value("OverlayTheme", m_aiAssistantOverlayTheme).toString();
+    m_aiAssistantShowErrors = m_settings.value("ShowErrors", m_aiAssistantShowErrors).toBool();
+    m_aiAssistantWebEnabled = m_settings.value("WebEnabled", m_aiAssistantWebEnabled).toBool();
     m_settings.endGroup();
 
     LoadEncryptedValueState();
@@ -726,6 +752,171 @@ bool Settings::SaveValue(Key key, const QVariant &value, bool emitSignal)
             settingsValue = m_databaseCustomPath;
             break;
         }
+        case AIAssistantEnabled:
+        {
+            m_aiAssistantEnabled = value.toBool();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "Enabled";
+            settingsValue = m_aiAssistantEnabled;
+            break;
+        }
+        case AIAssistantProtocol:
+        {
+            m_aiAssistantProtocol = value.toString().trimmed();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "Protocol";
+            settingsValue = m_aiAssistantProtocol;
+            break;
+        }
+        case AIAssistantBaseUrl:
+        {
+            m_aiAssistantBaseUrl = value.toString().trimmed();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "BaseUrl";
+            settingsValue = m_aiAssistantBaseUrl;
+            break;
+        }
+        case AIAssistantApiKey:
+        {
+            return SaveAIAssistantApiKey(value);
+        }
+        case AIAssistantTranscriptionApiKey:
+        {
+            return SaveAIAssistantApiKey(value, true);
+        }
+        case AIAssistantTranscriptionProtocol:
+        {
+            m_aiAssistantTranscriptionProtocol = value.toString();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "TranscriptionProtocol";
+            settingsValue = m_aiAssistantTranscriptionProtocol;
+            break;
+        }
+        case AIAssistantTranscriptionUrl:
+        {
+            m_aiAssistantTranscriptionUrl = value.toString().trimmed();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "TranscriptionUrl";
+            settingsValue = m_aiAssistantTranscriptionUrl;
+            break;
+        }
+        case AIAssistantTranscriptionModel:
+        {
+            m_aiAssistantTranscriptionModel = value.toString().trimmed();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "TranscriptionModel";
+            settingsValue = m_aiAssistantTranscriptionModel;
+            break;
+        }
+        case AIAssistantModel:
+        {
+            m_aiAssistantModel = value.toString().trimmed();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "Model";
+            settingsValue = m_aiAssistantModel;
+            break;
+        }
+        case AIAssistantMaxTokens:
+        {
+            const QString tokens = value.toString().trimmed();
+            if (!tokens.isEmpty() && !QRegularExpression("^[1-9][0-9]*$").match(tokens).hasMatch())
+            {
+                return false;
+            }
+            m_aiAssistantMaxTokens = tokens;
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "MaxTokens";
+            settingsValue = m_aiAssistantMaxTokens.isEmpty() ? QVariant() : QVariant(m_aiAssistantMaxTokens);
+            break;
+        }
+        case AIAssistantLanguage:
+        {
+            m_aiAssistantLanguage = value.toString().trimmed();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "Language";
+            settingsValue = m_aiAssistantLanguage;
+            break;
+        }
+        case AIAssistantSpokenLanguage:
+        {
+            m_aiAssistantSpokenLanguage = value.toString();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "SpokenLanguage";
+            settingsValue = m_aiAssistantSpokenLanguage;
+            break;
+        }
+        case AIAssistantMicrophone:
+        {
+            m_aiAssistantMicrophone = value.toString();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "Microphone";
+            settingsValue = m_aiAssistantMicrophone;
+            break;
+        }
+        case AIAssistantHotkey:
+        {
+            m_aiAssistantHotkey = value.toString().trimmed();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "Hotkey";
+            settingsValue = m_aiAssistantHotkey;
+            break;
+        }
+        case AIAssistantOverlayPosition:
+        {
+            m_aiAssistantOverlayPosition = value.toString().trimmed();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "OverlayPosition";
+            settingsValue = m_aiAssistantOverlayPosition;
+            break;
+        }
+        case AIAssistantOverlayDurationMs:
+        {
+            m_aiAssistantOverlayDurationMs = qBound(1000, value.toInt(), 600000);
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "OverlayDurationMs";
+            settingsValue = m_aiAssistantOverlayDurationMs;
+            break;
+        }
+        case AIAssistantOverlayWidth:
+        {
+            m_aiAssistantOverlayWidth = qBound(420, value.toInt(), 1000);
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "OverlayWidth";
+            settingsValue = m_aiAssistantOverlayWidth;
+            break;
+        }
+        case AIAssistantOverlayHeight:
+        {
+            m_aiAssistantOverlayHeight = qBound(340, value.toInt(), 900);
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "OverlayHeight";
+            settingsValue = m_aiAssistantOverlayHeight;
+            break;
+        }
+        case AIAssistantOverlayTheme:
+        {
+            m_aiAssistantOverlayTheme = value.toString();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "OverlayTheme";
+            settingsValue = m_aiAssistantOverlayTheme;
+            break;
+        }
+        case AIAssistantShowErrors:
+        {
+            m_aiAssistantShowErrors = value.toBool();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "ShowErrors";
+            settingsValue = m_aiAssistantShowErrors;
+            break;
+        }
+        case AIAssistantWebEnabled:
+        {
+            m_aiAssistantWebEnabled = value.toBool();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "WebEnabled";
+            settingsValue = m_aiAssistantWebEnabled;
+            break;
+        }
         default:
         {
             qWarning() << "Settings::SaveValue - unknown setting key:" << key;
@@ -771,6 +962,24 @@ bool Settings::SaveCustomDatabasePath(const QString &dbPath)
     const QString trimmedPath = dbPath.trimmed();
     const bool success = SaveValue(DatabaseCustomPath, trimmedPath);
     return success;
+}
+
+/////////////////////////////////////////////////////////////////////
+
+QString Settings::ShortcutFromKey(int key, int modifiers) const
+{
+    const bool supported = (key >= Qt::Key_F1 && key <= Qt::Key_F12) || (key >= Qt::Key_A && key <= Qt::Key_Z) || (key >= Qt::Key_0 && key <= Qt::Key_9);
+    if (!supported)
+    {
+        return "";
+    }
+
+    const auto mask = Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
+    const QKeyCombination combination(Qt::KeyboardModifiers(modifiers) & mask, Qt::Key(key));
+    const QKeySequence sequence(combination);
+    const QString shortcut = sequence.toString(QKeySequence::PortableText);
+    
+    return shortcut;
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -870,6 +1079,30 @@ void Settings::SetDefaults()
     m_welcomeHelpText = "";
     m_targetDetailsHelpText = "";
     m_databaseCustomPath = "";
+
+    m_aiAssistantEnabled = false;
+    m_aiAssistantProtocol = "openai";
+    m_aiAssistantBaseUrl = "http://localhost:11434/v1";
+    m_aiAssistantApiKey = "";
+    m_aiAssistantApiKeyExpiresAt = 0;
+    m_aiAssistantModel = "qwen3.8:27b";
+    m_aiAssistantMaxTokens = "";
+    m_aiAssistantTranscriptionProtocol = "openai";
+    m_aiAssistantTranscriptionUrl = "http://127.0.0.1:8080/v1/audio/transcriptions";
+    m_aiAssistantTranscriptionModel = "whisper-1";
+    m_aiAssistantTranscriptionApiKey = "";
+    m_aiAssistantTranscriptionApiKeyExpiresAt = 0;
+    m_aiAssistantLanguage = "auto";
+    m_aiAssistantSpokenLanguage = "auto";
+    m_aiAssistantHotkey = "F8";
+    m_aiAssistantMicrophone = "";
+    m_aiAssistantOverlayPosition = "top-right";
+    m_aiAssistantOverlayDurationMs = 15000;
+    m_aiAssistantOverlayWidth = 480;
+    m_aiAssistantOverlayHeight = 600;
+    m_aiAssistantOverlayTheme = "charcoal";
+    m_aiAssistantShowErrors = true;
+    m_aiAssistantWebEnabled = false;
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -1014,6 +1247,52 @@ QString Settings::SteamImportAutoSyncEncryptionKey() const
 
 /////////////////////////////////////////////////////////////////////
 
+bool Settings::SaveAIAssistantApiKey(const QVariant &value, bool transcription)
+{
+    const QString setting = transcription ? "TranscriptionApiKey" : "ApiKey";
+    const QString context = transcription ? "LymalinkTranscriptionApiKey" : "LymalinkAIAssistantApiKey";
+    QString encryptedKey;
+    qint64 expiresAt = 0;
+
+    if (value.toString() != "reset")
+    {
+        const QVariantMap data = value.toMap();
+        const QString apiKey = data.value("apiKey").toString().trimmed();
+        const int durationDays = data.value("durationDays").toInt();
+        const QString hostId = Utils::MachineId();
+        if (apiKey.isEmpty() || !QList<int>{1, 3, 7, 14, 30, 60}.contains(durationDays) || hostId.isEmpty())
+        {
+            qWarning() << "Settings::SaveAIAssistantApiKey - invalid key, duration or unavailable host id";
+            return false;
+        }
+
+        // Authenticate the expiry together with the key
+        expiresAt = QDateTime::currentSecsSinceEpoch() + static_cast<qint64>(durationDays) * 24 * 60 * 60;
+        const QJsonObject secret{{"apiKey", apiKey}, {"expiresAt", expiresAt}};
+        Encryption encryption;
+        encryptedKey = encryption.Encrypt(QString::fromUtf8(QJsonDocument(secret).toJson(QJsonDocument::Compact)), QStringLiteral("%1:%2:%3").arg(context).arg(hostId).arg(expiresAt));
+        if (encryptedKey.isEmpty())
+        {
+            qWarning() << "Settings::SaveAIAssistantApiKey - encryption failed";
+            return false;
+        }
+    }
+
+    m_settings.beginGroup(GROUP_AI_ASSISTANT);
+    m_settings.setValue(setting, encryptedKey);
+    m_settings.setValue(setting + "ExpiresAt", expiresAt);
+    m_settings.endGroup();
+    m_settings.sync();
+    if (m_settings.status() != QSettings::NoError)
+    {
+        return false;
+    }
+
+    return LoadConfig();
+}
+
+/////////////////////////////////////////////////////////////////////
+
 void Settings::SavePlainValues()
 {
     m_settings.beginGroup(GROUP_APPLICATION);
@@ -1091,6 +1370,28 @@ void Settings::SavePlainValues()
     m_settings.beginGroup(GROUP_DATABASE);
     m_settings.setValue("CustomDBPath", m_databaseCustomPath);
     m_settings.endGroup();
+
+    m_settings.beginGroup(GROUP_AI_ASSISTANT);
+    m_settings.setValue("Enabled", m_aiAssistantEnabled);
+    m_settings.setValue("Protocol", m_aiAssistantProtocol);
+    m_settings.setValue("BaseUrl", m_aiAssistantBaseUrl);
+    m_settings.setValue("Model", m_aiAssistantModel);
+    m_settings.setValue("MaxTokens", m_aiAssistantMaxTokens.isEmpty() ? QVariant() : QVariant(m_aiAssistantMaxTokens));
+    m_settings.setValue("TranscriptionProtocol", m_aiAssistantTranscriptionProtocol);
+    m_settings.setValue("TranscriptionUrl", m_aiAssistantTranscriptionUrl);
+    m_settings.setValue("TranscriptionModel", m_aiAssistantTranscriptionModel);
+    m_settings.setValue("Language", m_aiAssistantLanguage);
+    m_settings.setValue("SpokenLanguage", m_aiAssistantSpokenLanguage);
+    m_settings.setValue("Hotkey", m_aiAssistantHotkey);
+    m_settings.setValue("Microphone", m_aiAssistantMicrophone);
+    m_settings.setValue("OverlayPosition", m_aiAssistantOverlayPosition);
+    m_settings.setValue("OverlayDurationMs", m_aiAssistantOverlayDurationMs);
+    m_settings.setValue("OverlayWidth", m_aiAssistantOverlayWidth);
+    m_settings.setValue("OverlayHeight", m_aiAssistantOverlayHeight);
+    m_settings.setValue("OverlayTheme", m_aiAssistantOverlayTheme);
+    m_settings.setValue("ShowErrors", m_aiAssistantShowErrors);
+    m_settings.setValue("WebEnabled", m_aiAssistantWebEnabled);
+    m_settings.endGroup();
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -1132,13 +1433,15 @@ void Settings::LoadEncryptedValueState()
     const QString encryptedWebApiKey = m_settings.value("WebApiKey").toString();
     m_settings.endGroup();
 
-    if (encryptedWebApiKey.isEmpty())
-    {
-        m_steamWebApiKey.clear();
-        return;
-    }
+    m_steamWebApiKey = encryptedWebApiKey.isEmpty() ? "" : "api_key_set";
 
-    m_steamWebApiKey = "api_key_set";
+    // Expose only saved-key state and expiry to the settings page
+    m_settings.beginGroup(GROUP_AI_ASSISTANT);
+    m_aiAssistantApiKeyExpiresAt = m_settings.value("ApiKeyExpiresAt", 0).toLongLong();
+    m_aiAssistantApiKey = m_settings.value("ApiKey").toString().isEmpty() ? "" : "api_key_set";
+    m_aiAssistantTranscriptionApiKeyExpiresAt = m_settings.value("TranscriptionApiKeyExpiresAt", 0).toLongLong();
+    m_aiAssistantTranscriptionApiKey = m_settings.value("TranscriptionApiKey").toString().isEmpty() ? "" : "api_key_set";
+    m_settings.endGroup();
 }
 
 /////////////////////////////////////////////////////////////////////

@@ -99,6 +99,13 @@ void WinSocketServer::EmitManualAchievementDataScanFinished(int targetId, bool f
 }
 
 /////////////////////////////////////////////////////////////////////
+
+void WinSocketServer::EmitAIAssistantInputStateChanged(const std::string& json)
+{
+    Broadcast({{"type", "event"}, {"event", "AIAssistantInputStateChanged"}, {"json", QString::fromStdString(json)}});
+}
+
+/////////////////////////////////////////////////////////////////////
 ///////////////////////////// PRIVATE ///////////////////////////////
 /////////////////////////////////////////////////////////////////////
 
@@ -185,6 +192,14 @@ void WinSocketServer::HandleRequest(QLocalSocket* socket, const QJsonObject& req
     {
         response.insert("ok", false);
         response.insert("error", "Unknown or unavailable method.");
+    }
+    else if (method == "RequestAIAssistantInputState" && onRequestAIAssistantInputState)
+    {
+        onRequestAIAssistantInputState();
+    }
+    else if (method == "SetAIAssistantShortcutCapture" && onSetAIAssistantShortcutCapture)
+    {
+        onSetAIAssistantShortcutCapture(request.value("capture").toBool());
     }
 
     Send(socket, response);

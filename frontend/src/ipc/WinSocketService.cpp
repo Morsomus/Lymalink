@@ -34,6 +34,11 @@ WinSocketService::WinSocketService(QObject *parent) : BackendControl(parent)
     m_serviceDisconnectExpected = false;
     m_lastError = "";
     m_activeTargetIds = {};
+    m_aiAssistantInputAvailable = false;
+    m_aiAssistantMicrophones = {};
+    m_aiAssistantShortcutDescription = "";
+    m_aiAssistantShortcutStatus = "";
+    m_aiAssistantShortcutCapture = false;
 
     // Poll backend availability and configure startup timeout handling
     m_pingTimer.setInterval(m_pingIntervalMs);
@@ -313,6 +318,20 @@ void WinSocketService::TestSound()
 }
 
 /////////////////////////////////////////////////////////////////////
+
+void WinSocketService::RequestAIAssistantInputState()
+{
+    SendRequest(QStringLiteral("RequestAIAssistantInputState"));
+}
+
+/////////////////////////////////////////////////////////////////////
+
+void WinSocketService::SetAIAssistantShortcutCapture(bool capture)
+{
+    SendRequest(QStringLiteral("SetAIAssistantShortcutCapture"), {{"capture", capture}});
+}
+
+/////////////////////////////////////////////////////////////////////
 ///////////////////////////// PRIVATE ///////////////////////////////
 /////////////////////////////////////////////////////////////////////
 
@@ -443,6 +462,12 @@ void WinSocketService::HandleMessage(const QJsonObject &message)
         qDebug() << "WinSocketService::HandleMessage: received ManualAchievementDataScanFinished event";
         emit signalManualAchievementDataScanFinished(message.value("targetId").toInt(), message.value("found").toBool(), message.value("reason").toString());
     }
+
+    if (message.value("event") == "AIAssistantInputStateChanged")
+    {
+        UpdateAIAssistantInputState(message.value("json").toString());
+        return;
+    }
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -483,6 +508,16 @@ void WinSocketService::SetServiceAvailable(bool available)
     // Clear stale active targets when daemon disappears
     m_serviceAvailable = available;
     qDebug() << "WinSocketService::SetServiceAvailable: lymalinkd socket status:" << (available ? "available" : "not available");
+    
+    if (available)
+    {
+        RequestAIAssistantInputState();
+    }
+    else
+    {
+        UpdateAIAssistantInputState({});
+    }
+    
     if (!available && !m_activeTargetIds.empty())
     {
         m_activeTargetIds.clear();
@@ -535,6 +570,20 @@ void WinSocketService::SetServiceStarting(bool starting)
     // Notify bindings when startup transition changes
     m_serviceStarting = starting;
     emit signalServiceStatusChanged();
+}
+
+/////////////////////////////////////////////////////////////////////
+
+void WinSocketService::UpdateAIAssistantInputState(const QString &json)
+{
+    const QJsonDocument document = QJsonDocument::fromJson(json.toUtf8());
+    m_aiAssistantInputAvailable = document.isObject();
+    const QJsonObject state = document.object();
+    m_aiAssistantMicrophones = state.value("microphones").toArray().toVariantList();
+    m_aiAssistantShortcutDescription = state.value("shortcutDescription").toString();
+    m_aiAssistantShortcutStatus = state.value("shortcutStatus").toString();
+    m_aiAssistantShortcutCapture = state.value("capturingShortcut").toBool();
+    emit signalAIAssistantInputStateChanged();
 }
 
 /////////////////////////////////////////////////////////////////////

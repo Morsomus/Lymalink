@@ -31,6 +31,7 @@
 #define GROUP_STEAM_WEB_API             "SteamWebApi"
 #define GROUP_DASHBOARD                 "Dashboard"
 #define GROUP_STATISTICS                "Statistics"
+#define GROUP_AI_ASSISTANT              "AIAssistant"
 #define GROUP_DATABASE                  "Database"
 
 /////////////////////////////////////////////////////////////////////
@@ -60,6 +61,10 @@
 #define DBUS_SYSTEMD_UNIT_INTERFACE     "org.freedesktop.systemd1.Unit"
 #define DBUS_PROPERTIES_INTERFACE       "org.freedesktop.DBus.Properties"
 #define DBUS_SYSTEMD_UNIT_NAME          "lymalinkd.service"
+#define DBUS_PORTAL_BUS_NAME            "org.freedesktop.portal.Desktop"
+#define DBUS_PORTAL_OBJECT_PATH         "/org/freedesktop/portal/desktop"
+#define DBUS_PORTAL_GLOBAL_SHORTCUTS_INTERFACE "org.freedesktop.portal.GlobalShortcuts"
+#define DBUS_PORTAL_CONNECTION_NAME     "lymalink-ai-assistant-shortcuts"
 
 /////////////////////////////////////////////////////////////////////
 // IPC Socket

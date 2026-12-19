@@ -321,9 +321,13 @@ function Stage-Payload {
     $testIconPath = Join-Path $ROOT_DIR "frontend\res\img\64x64-lymalink-test-icon.png"
     $trayIconPath = Join-Path $ROOT_DIR "backend\res\img\BlankBackground_MFC_00041_ED.png"
     $trayErrIconPath = Join-Path $ROOT_DIR "backend\res\img\BlankBackground_MFC_00041_ED_ERR.png"
+    $aiAssistantBundle = Join-Path $ROOT_DIR "ai-assistant-api\build\windows\release\bin\ai-assistant"
 
     Require-File $frontendBinary
     Require-File $backendBinary
+    Require-File (Join-Path $aiAssistantBundle "lymalink-ai-assistant.exe")
+    Require-File (Join-Path $aiAssistantBundle "_internal\base_library.zip")
+    Require-File (Join-Path $aiAssistantBundle "requirements.lock.txt")
     Require-File $sqliteRuntime
     Require-File $licensePath
     Require-File $testIconPath
@@ -336,6 +340,7 @@ function Stage-Payload {
 
     Copy-Item -LiteralPath $frontendBinary -Destination (Join-Path $RELEASE_DIR "Lymalink.exe") -Force
     Copy-Item -LiteralPath $backendBinary -Destination (Join-Path $RELEASE_DIR "lymalinkd.exe") -Force
+    Copy-Item -LiteralPath $aiAssistantBundle -Destination (Join-Path $RELEASE_DIR "ai-assistant") -Recurse -Force
     Copy-Item -LiteralPath $sqliteRuntime -Destination (Join-Path $RELEASE_DIR "sqlite3.dll") -Force
     Copy-Item -LiteralPath $licensePath -Destination (Join-Path $RELEASE_DIR "LICENSE") -Force
     Copy-Item -LiteralPath $testIconPath -Destination (Join-Path $RELEASE_DIR "64x64-lymalink-test-icon.png") -Force
@@ -432,10 +437,12 @@ function Build-Installer {
     & (Join-Path $ROOT_DIR "backend-overlay\build.ps1") clean
     & (Join-Path $ROOT_DIR "backend\build.ps1") clean
     & (Join-Path $ROOT_DIR "frontend\build.ps1") clean
+    & (Join-Path $ROOT_DIR "ai-assistant-api\build.ps1") clean
 
     Invoke-ComponentBuild "frontend\build.ps1" "frontend"
     Invoke-ComponentBuild "backend\build.ps1" "backend"
     Invoke-ComponentBuild "backend-overlay\build.ps1" "backend-overlay"
+    Invoke-ComponentBuild "ai-assistant-api\build.ps1" "ai-assistant"
 
     $version = Stage-Payload
     $makensis = Resolve-CommandPath @("makensis.exe", "makensis") "Could not find makensis.exe."

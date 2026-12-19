@@ -30,6 +30,7 @@
 #include "watcher/PathScanner.h"
 #include "watcher/ProcessWatcher.h"
 #include "watcher/AchievementHandler.h"
+#include "service/ai-assistant/AIAssistant.h"
 
 #include <atomic>
 #include <condition_variable>
@@ -81,6 +82,7 @@ private:
     PathScanner m_pathScanner;
     ProcessWatcher m_processWatcher;
     AchievementHandler m_achievementHandler;
+    AIAssistant m_aiAssistant;
 
     std::mutex m_cvMutex;
     std::mutex m_activeTargetsMutex;
@@ -92,9 +94,7 @@ private:
     std::thread m_sleepTimerThread;
     std::thread m_manualScanThread;
     std::thread m_databaseLockThread;
-#if defined(_WIN32)
     std::thread m_monitorThread;
-#endif
 #if !defined(_WIN32)
     std::thread m_signalThread;
 #endif
