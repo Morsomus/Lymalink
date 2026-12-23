@@ -38,6 +38,10 @@
 #include <QVBoxLayout>
 #include <QtMath>
 
+#if defined(Q_OS_LINUX)
+    #include <LayerShellQt/Window>
+#endif
+
 #define COMPONENT "AIAssistantOverlay"
 
 /////////////////////////////////////////////////////////////////////
@@ -51,6 +55,13 @@ AIAssistantOverlay::AIAssistantOverlay()
     m_width = 480;
     m_height = 600;
     m_charcoal = true;
+    m_autoScrollPosition = 0;
+    m_autoScrollEnabled = true;
+    m_autoScrollCancelled = true;
+    m_countdownPending = false;
+#if defined(Q_OS_LINUX)
+    m_layerWindow = nullptr;
+#endif
     m_onDismissed = {};
     m_onClearConversation = {};
 
@@ -66,12 +77,13 @@ AIAssistantOverlay::~AIAssistantOverlay()
 ////////////////////////////// PUBLIC ///////////////////////////////
 /////////////////////////////////////////////////////////////////////
 
-void AIAssistantOverlay::Configure(const QString &position, int durationMs, bool webEnabled, int width, int height, const QString &theme)
+void AIAssistantOverlay::Configure(const QString &position, int durationMs, bool webEnabled, int width, int height, const QString &theme, bool autoScroll)
 {
     m_position = position;
     m_durationMs = durationMs;
     m_width = width;
     m_height = height;
+    m_autoScrollEnabled = autoScroll;
     ApplyTheme(theme != "blue");
 
     // Draw the search indicator at the screen's device pixel ratio
@@ -248,6 +260,8 @@ void AIAssistantOverlay::SetOnClearConversation(std::function<void()> callback)
 
 void AIAssistantOverlay::enterEvent(QEnterEvent *event)
 {
+    // Hovering disables automatic scrolling for the rest of this answer
+    StartCountdown();
     if (m_countdown.state() == QAbstractAnimation::Running)
     {
         m_countdown.pause();
@@ -272,6 +286,8 @@ void AIAssistantOverlay::leaveEvent(QEvent *event)
 
 void AIAssistantOverlay::closeEvent(QCloseEvent *event)
 {
+    m_countdownPending = false;
+    StopAutoScroll();
     m_countdown.stop();
     event->accept();
 
@@ -285,6 +301,8 @@ void AIAssistantOverlay::closeEvent(QCloseEvent *event)
 
 void AIAssistantOverlay::hideEvent(QHideEvent *event)
 {
+    m_countdownPending = false;
+    StopAutoScroll();
     m_countdown.stop();
     QWidget::hideEvent(event);
 }
@@ -306,6 +324,19 @@ void AIAssistantOverlay::Init()
         setWindowFlag(Qt::X11BypassWindowManagerHint);
     }
     setWindowTitle(tr("Lyma"));
+
+#if defined(Q_OS_LINUX)
+    if (QGuiApplication::platformName().startsWith("wayland") && qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(':').contains("KDE", Qt::CaseInsensitive))
+    {
+        // Layer surfaces provide compositor-controlled positioning and stacking
+        winId();
+        m_layerWindow = LayerShellQt::Window::get(windowHandle());
+        m_layerWindow->setScope(QStringLiteral("lymalink-ai-assistant"));
+        m_layerWindow->setLayer(LayerShellQt::Window::LayerOverlay);
+        m_layerWindow->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+        m_layerWindow->setMargins(QMargins(20, 20, 20, 20));
+    }
+#endif
 
     // Register the bundled regular and italic fonts
     QFontDatabase::addApplicationFont(":/qt/qml/Lymalink/res/fonts/Inter/Inter-VariableFont_opsz,wght.ttf");
@@ -464,6 +495,42 @@ void AIAssistantOverlay::Init()
         LOG_BE(Urgency::Debug, "Overlay visibility expired: durationMs=%d", m_durationMs);
         this->close();
     });
+
+    // Give readers few seconds before scrolling an overflowing answer
+    m_autoScrollDelay.setSingleShot(true);
+    m_autoScrollDelay.setInterval(4000);
+    m_autoScrollDelay.setTimerType(Qt::PreciseTimer);
+    connect(&m_autoScrollDelay, &QTimer::timeout, this, [this]() {
+        QScrollBar *scroll = m_body->verticalScrollBar();
+        if (m_autoScrollCancelled || !isVisible() || underMouse() || scroll->value() >= scroll->maximum())
+        {
+            StartCountdown();
+            return;
+        }
+
+        m_autoScrollPosition = scroll->value();
+        m_autoScrollElapsed.start();
+        m_autoScrollTimer.start();
+    });
+
+    // Use elapsed time to maintain 15 pixels per second between timer updates
+    m_autoScrollTimer.setInterval(50);
+    m_autoScrollTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_autoScrollTimer, &QTimer::timeout, this, [this]() {
+        if (m_autoScrollCancelled || !isVisible() || underMouse())
+        {
+            StartCountdown();
+            return;
+        }
+
+        QScrollBar *scroll = m_body->verticalScrollBar();
+        m_autoScrollPosition += 15.0 * m_autoScrollElapsed.restart() / 1000.0;
+        scroll->setValue(qFloor(qMin(m_autoScrollPosition, qreal(scroll->maximum()))));
+        if (scroll->value() >= scroll->maximum())
+        {
+            StartCountdown();
+        }
+    });
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -475,6 +542,26 @@ void AIAssistantOverlay::Position()
     {
         return;
     }
+
+#if defined(Q_OS_LINUX)
+    if (m_layerWindow)
+    {
+        LayerShellQt::Window::Anchors anchors = m_position.startsWith("top") ? LayerShellQt::Window::AnchorTop : LayerShellQt::Window::AnchorBottom;
+        if (m_position.endsWith("left"))
+        {
+            anchors |= LayerShellQt::Window::AnchorLeft;
+        }
+        else if (m_position.endsWith("right"))
+        {
+            anchors |= LayerShellQt::Window::AnchorRight;
+        }
+
+        // Let the compositor position the popup in the output's logical space
+        m_layerWindow->setScreen(screen);
+        m_layerWindow->setAnchors(anchors);
+        return;
+    }
+#endif
 
     const QRect geometry = screen->availableGeometry();
     int x = geometry.center().x() - width() / 2;
@@ -554,6 +641,10 @@ void AIAssistantOverlay::ResizeToContent(bool busy)
     int height = 80;
     if (!m_body->isHidden())
     {
+        QTextFrameFormat format = m_body->document()->rootFrame()->frameFormat();
+        format.setRightMargin(12);
+        m_body->document()->rootFrame()->setFrameFormat(format);
+
         // Reserve margins, text padding and scrollbar width before measuring wrapped text
         m_body->document()->setTextWidth(qMax(1, popupSize.width() - 32 - 8 - 6));
         height = layout()->sizeHint().height() - m_body->sizeHint().height() + qCeil(m_body->document()->size().height()) + 2 * m_body->frameWidth();
@@ -581,6 +672,10 @@ void AIAssistantOverlay::ResizeToContent(bool busy)
 
 void AIAssistantOverlay::Show(bool busy)
 {
+    m_countdownPending = false;
+    StopAutoScroll();
+    m_autoScrollCancelled = busy || m_answer.isEmpty() || !m_autoScrollEnabled;
+
     // Reset any previous fade before switching between busy and result views
     m_countdown.stop();
     m_opacity->setOpacity(1.0);
@@ -616,17 +711,53 @@ void AIAssistantOverlay::Show(bool busy)
     ResizeToContent(busy);
     show();
 
-    // Only completed views expire. Hovering pauses the countdown
-    if (!busy)
+    // Let long answers finish scrolling before starting their visibility countdown
+    m_countdownPending = !busy;
+    if (underMouse())
     {
-        m_countdown.setDuration(duration);
-        m_countdown.setStartValue(duration);
-        m_countdown.setEndValue(0);
-        m_countdown.start();
-        if (underMouse())
-        {
-            m_countdown.pause();
-        }
-        LOG_BE(Urgency::Debug, "Overlay visibility countdown: durationMs=%d paused=%s", m_durationMs, underMouse() ? "true" : "false");
+        StopAutoScroll();
     }
+
+    if (!m_autoScrollCancelled && m_body->verticalScrollBar()->maximum() > 0)
+    {
+        m_autoScrollDelay.start();
+    }
+    else
+    {
+        StartCountdown();
+    }
+}
+
+/////////////////////////////////////////////////////////////////////
+
+void AIAssistantOverlay::StopAutoScroll()
+{
+    m_autoScrollCancelled = true;
+    m_autoScrollDelay.stop();
+    m_autoScrollTimer.stop();
+}
+
+/////////////////////////////////////////////////////////////////////
+
+void AIAssistantOverlay::StartCountdown()
+{
+    StopAutoScroll();
+    if (!m_countdownPending || !isVisible())
+    {
+        return;
+    }
+
+    m_countdownPending = false;
+    const int duration = qMax(1, m_durationMs);
+    m_countdown.setDuration(duration);
+    m_countdown.setStartValue(duration);
+    m_countdown.setEndValue(0);
+    m_countdown.start();
+
+    if (underMouse())
+    {
+        m_countdown.pause();
+    }
+
+    LOG_BE(Urgency::Debug, "Overlay visibility countdown: durationMs=%d paused=%s", m_durationMs, underMouse() ? "true" : "false");
 }

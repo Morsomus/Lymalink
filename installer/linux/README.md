@@ -19,7 +19,7 @@ it with `sudo`; the install script rejects root.
 The installer bundles the frontend Qt runtime manually from the build host
 `qmake` paths, plus the ICU runtime libraries detected on the build host so Qt
 can load the exact ICU SONAME it was built against. Frontend Qt libraries, Qt
-plugins, and QML imports are private to the frontend wrapper. It does not bundle
+plugins, and QML imports are private to Lymalink. It does not bundle
 system libraries such as OpenSSL, libstdc++, GL, D-Bus, or `systemd`.
 
 Flatpak is required because the installer builds and installs Flatpak

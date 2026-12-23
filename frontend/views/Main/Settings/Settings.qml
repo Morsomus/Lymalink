@@ -101,7 +101,7 @@ Item {
 
     function saveAIAssistantOverlayWidth() {
         if (id_aiAssistantOverlayWidth.acceptableInput) {
-            const value = Number.fromLocaleString(Qt.locale(), id_aiAssistantOverlayWidth.text)
+            const value = Math.max(380, Math.min(1000, Number(id_aiAssistantOverlayWidth.text)))
             if (value !== ctxSettings.aiAssistantOverlayWidth) {
                 id_root.saveAIAssistantSetting(Settings.AIAssistantOverlayWidth, value)
             }
@@ -111,7 +111,7 @@ Item {
 
     function saveAIAssistantOverlayHeight() {
         if (id_aiAssistantOverlayHeight.acceptableInput) {
-            const value = Number.fromLocaleString(Qt.locale(), id_aiAssistantOverlayHeight.text)
+            const value = Math.max(340, Math.min(900, Number(id_aiAssistantOverlayHeight.text)))
             if (value !== ctxSettings.aiAssistantOverlayHeight) {
                 id_root.saveAIAssistantSetting(Settings.AIAssistantOverlayHeight, value)
             }
@@ -121,7 +121,7 @@ Item {
 
     function saveAIAssistantOverlayDuration() {
         if (id_aiAssistantOverlayDuration.acceptableInput) {
-            const value = Number.fromLocaleString(Qt.locale(), id_aiAssistantOverlayDuration.text) * 1000
+            const value = Math.max(1, Math.min(600, Number(id_aiAssistantOverlayDuration.text))) * 1000
             if (value !== ctxSettings.aiAssistantOverlayDurationMs) {
                 id_root.saveAIAssistantSetting(Settings.AIAssistantOverlayDurationMs, value)
             }
@@ -675,6 +675,12 @@ Item {
         }
     }
 
+    component C_TextField: CustomTextField {
+        Keys.onReturnPressed: focus = false
+        Keys.onEnterPressed: focus = false
+        Keys.onEscapePressed: focus = false
+    }
+
     // Component - Input field
     component C_ApplyInput: RowLayout {
         id: id_maskedInputRoot
@@ -728,6 +734,9 @@ Item {
                 selectByMouse: true
                 visible: !id_inputFrame.masked
                 clip: true
+                Keys.onReturnPressed: focus = false
+                Keys.onEnterPressed: focus = false
+                Keys.onEscapePressed: focus = false
             }
 
             Label {
@@ -1453,7 +1462,13 @@ Item {
                     // AI Assistant API
                     C_SettingsSection {
                         title: qsTr("AI Assistant API")
-                        infoText: qsTr("Connect to local or external AI and speech transcription services for voice assistance and web research. Configure each service's API protocol, address, model and authentication as required.")
+
+                        C_InfoBox {
+                            Layout.columnSpan: 2
+                            Layout.fillWidth: true
+
+                            text: qsTr("Connect to local or external AI and speech transcription services for voice controlled AI assistance and web research. Configure each service's API protocol, address, model and authentication as required.")
+                        }
 
                         C_SettingRow {
                             label: qsTr("AI Assistant API")
@@ -1520,7 +1535,7 @@ Item {
                             label: qsTr("AI API address")
                             tooltip: qsTr("Base URL of the AI service. Common paths are /v1 for OpenAI Compatible and /api for Ollama Native.")
                             visible: ctxSettings.aiAssistantEnabled
-                            CustomTextField {
+                            C_TextField {
                                 implicitWidth: 230
                                 text: ctxSettings.aiAssistantBaseUrl
                                 CustomTooltip {
@@ -1540,7 +1555,7 @@ Item {
                             label: qsTr("Transcript API address")
                             tooltip: qsTr("Complete transcription URL, including /inference for whisper.cpp or /audio/transcriptions for OpenAI Compatible.")
                             visible: ctxSettings.aiAssistantEnabled
-                            CustomTextField {
+                            C_TextField {
                                 implicitWidth: 230
                                 text: ctxSettings.aiAssistantTranscriptionUrl
                                 CustomTooltip {
@@ -1644,7 +1659,7 @@ Item {
                             label: qsTr("AI Model")
                             tooltip: qsTr("Model name or ID accepted by the AI service.")
                             visible: ctxSettings.aiAssistantEnabled
-                            CustomTextField {
+                            C_TextField {
                                 implicitWidth: 230
                                 text: ctxSettings.aiAssistantModel
                                 onEditingFinished: {
@@ -1664,7 +1679,7 @@ Item {
                             label: qsTr("Transcript Model")
                             tooltip: qsTr("Transcription model ID. whisper.cpp uses its server-loaded model.")
                             visible: ctxSettings.aiAssistantEnabled
-                            CustomTextField {
+                            C_TextField {
                                 implicitWidth: 230
                                 enabled: ctxSettings.aiAssistantTranscriptionProtocol === "openai"
                                 text: ctxSettings.aiAssistantTranscriptionModel
@@ -1686,7 +1701,7 @@ Item {
                             label: qsTr("AI max tokens")
                             tooltip: qsTr("Maximum generated tokens per AI response. Leave empty for the service default. Must fit the model's supported limit.")
                             visible: ctxSettings.aiAssistantEnabled
-                            CustomTextField {
+                            C_TextField {
                                 id: id_aiAssistantMaxTokens
 
                                 implicitWidth: 80
@@ -1750,7 +1765,7 @@ Item {
                             label: qsTr("Push to Talk Key")
                             tooltip: qsTr("Hold to record a voice request - release to submit.")
                             visible: ctxSettings.aiAssistantEnabled
-                            CustomTextField {
+                            C_TextField {
                                 id: id_aiAssistantShortcut
 
                                 property bool captureRequested: false
@@ -1806,9 +1821,9 @@ Item {
                                     if (event.isAutoRepeat) {
                                         return
                                     }
-                                    if (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                                    if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                                         id_root.cancelAIAssistantShortcutCapture()
-                                        event.accepted = event.key === Qt.Key_Escape
+                                        event.accepted = false
                                         return
                                     }
                                     if (capturing && candidate === "") {
@@ -1972,12 +1987,12 @@ Item {
                             label: qsTr("Overlay width (px)")
                             visible: ctxSettings.aiAssistantEnabled
                             tooltip: qsTr("Overlay width in logical pixels, limited to available screen space.")
-                            CustomTextField {
+                            C_TextField {
                                 id: id_aiAssistantOverlayWidth
 
                                 implicitWidth: 80
                                 text: ctxSettings.aiAssistantOverlayWidth
-                                validator: IntValidator { bottom: 420; top: 1000 }
+                                validator: RegularExpressionValidator { regularExpression: /^-?[0-9]+$/ }
                                 CustomTooltip {
                                     p_active: parent.hovered
                                     p_delay: 600
@@ -1996,12 +2011,12 @@ Item {
                             label: qsTr("Maximum overlay height (px)")
                             visible: ctxSettings.aiAssistantEnabled
                             tooltip: qsTr("Maximum window height for responses and errors. Longer content scrolls within the window.")
-                            CustomTextField {
+                            C_TextField {
                                 id: id_aiAssistantOverlayHeight
 
                                 implicitWidth: 80
                                 text: ctxSettings.aiAssistantOverlayHeight
-                                validator: IntValidator { bottom: 340; top: 900 }
+                                validator: RegularExpressionValidator { regularExpression: /^-?[0-9]+$/ }
                                 CustomTooltip {
                                     p_active: parent.hovered
                                     p_delay: 600
@@ -2017,15 +2032,31 @@ Item {
                         }
 
                         C_SettingRow {
-                            label: qsTr("Answer visibility (seconds)")
-                            tooltip: qsTr("Display duration for responses and errors. Hovering over the window pauses the countdown.")
+                            label: qsTr("Autoscroll")
+                            tooltip: qsTr("Automatically scroll answers after 3 seconds. Hovering stops scrolling.")
                             visible: ctxSettings.aiAssistantEnabled
-                            CustomTextField {
+                            CustomSwitch {
+                                checked: ctxSettings.aiAssistantOverlayAutoScroll
+                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onToggled: id_root.saveAIAssistantSetting(Settings.AIAssistantOverlayAutoScroll, checked)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Answer visibility (seconds)")
+                            tooltip: qsTr("Display duration after automatic scrolling ends. Hovering pauses the countdown.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            C_TextField {
                                 id: id_aiAssistantOverlayDuration
 
                                 implicitWidth: 80
                                 text: Math.round(ctxSettings.aiAssistantOverlayDurationMs / 1000)
-                                validator: IntValidator { bottom: 1; top: 600 }
+                                validator: RegularExpressionValidator { regularExpression: /^-?[0-9]+$/ }
                                 CustomTooltip {
                                     p_active: parent.hovered
                                     p_delay: 600
@@ -2337,7 +2368,7 @@ Item {
                                 enabled: ctxSettings.customNotificationSound
                                 spacing: 8
 
-                                CustomTextField {
+                                C_TextField {
                                     id: id_customNotificationSoundPathField
 
                                     Layout.fillWidth: true
@@ -2505,7 +2536,7 @@ Item {
                             label: qsTr("Current DB path")
                             tooltip: qsTr("Currently active database path")
 
-                            CustomTextField {
+                            C_TextField {
                                 Layout.fillWidth: true
                                 readOnly: true
                                 text: ctxSettings.activeDatabasePath
@@ -2522,7 +2553,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 8
 
-                                CustomTextField {
+                                C_TextField {
                                     id: id_customDatabasePathInput
 
                                     Layout.fillWidth: true

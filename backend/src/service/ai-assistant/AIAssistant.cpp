@@ -136,9 +136,10 @@ void AIAssistant::ReloadConfig()
         {"hotkey", settings.value("Hotkey", "F8")},
         {"overlayPosition", settings.value("OverlayPosition", "top-right")},
         {"overlayDurationMs", settings.value("OverlayDurationMs", 15000)},
-        {"overlayWidth", qBound(420, settings.value("OverlayWidth", 480).toInt(), 1000)},
+        {"overlayWidth", qBound(380, settings.value("OverlayWidth", 480).toInt(), 1000)},
         {"overlayHeight", qBound(340, settings.value("OverlayHeight", 600).toInt(), 900)},
         {"overlayTheme", settings.value("OverlayTheme", "charcoal").toString() == "blue" ? "blue" : "charcoal"},
+        {"overlayAutoScroll", settings.value("OverlayAutoScroll", true).toBool()},
         {"showErrors", settings.value("ShowErrors", true).toBool()},
         {"webEnabled", settings.value("WebEnabled", false).toBool()},
         {"transcriptionUrl", settings.value("TranscriptionUrl", settings.value("TranscriptionProtocol", "openai").toString() == "whispercpp" ? "http://127.0.0.1:8080/inference" : "http://127.0.0.1:8080/v1/audio/transcriptions")},
@@ -372,7 +373,8 @@ void AIAssistant::EnsureOverlay()
                          m_config["webEnabled"].toBool(),
                          m_config["overlayWidth"].toInt(),
                          m_config["overlayHeight"].toInt(),
-                         m_config["overlayTheme"].toString());
+                         m_config["overlayTheme"].toString(),
+                         m_config["overlayAutoScroll"].toBool());
 }
 
 /////////////////////////////////////////////////////////////////////

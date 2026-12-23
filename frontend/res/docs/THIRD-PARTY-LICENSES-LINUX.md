@@ -15,6 +15,15 @@ Qt is used under the LGPL-3.0.
 
 ---
 
+### LayerShellQt
+**License:** GNU Lesser General Public License v3.0 (LGPL-3.0)
+
+**Source / Info:** https://invent.kde.org/plasma/layer-shell-qt
+
+LayerShellQt provides native Wayland surfaces for the AI Assistant overlay.
+
+---
+
 ### OpenSSL
 **License:** Apache License 2.0  
 **Source / Info:** https://www.openssl.org/source/license.html
@@ -85,7 +94,7 @@ The AI Assistant API module uses the system-provided libpulse library to capture
 
 ### AI Assistant API
 
-Includes multiple third-party libraries. License texts are bundled in `~/.local/lib/lymalink/ai-assistant/licenses/`.
+Original Python dependency licenses are bundled in `~/.local/lib/lymalink/ai-assistant/licenses/`.
 
 ---
 

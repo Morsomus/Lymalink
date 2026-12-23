@@ -87,7 +87,7 @@ NSIS is used to build the per-user Windows installer and uninstaller for Lymalin
 
 ### AI Assistant API
 
-Includes multiple third-party libraries. License texts are bundled in `%LOCALAPPDATA%\Programs\Lymalink\ai-assistant\licenses\`.
+Original Python dependency licenses are bundled in `%LOCALAPPDATA%\Programs\Lymalink\ai-assistant\licenses\`.
 
 ---
 

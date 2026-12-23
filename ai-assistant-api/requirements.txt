@@ -6,8 +6,30 @@
 # Description: Python dependencies for the AI Assistant module
 #########################################################
 
-requests==2.34.2
+altgraph==0.17.5
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+courlan==1.5.0
+dateparser==1.5.1
 ddgs==9.16.1
-trafilatura==2.4.0
+htmldate==1.11.0
+idna==3.22
+lxml==6.2.1
+numpy==2.5.5
+packaging==26.4
+primp==2.0.2
+pycparser==3.12
 pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+python-dateutil==4.0.0
+pytz==2026.6
+regex==2026.12.19
+requests==2.34.2
+setuptools==84.2.1
 soundcard==0.4.6
+trafilatura==2.4.0
+tzdata==2026.6
+tzlocal==5.4.5
+urllib3==2.8.1

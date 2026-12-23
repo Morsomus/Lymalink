@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <QElapsedTimer>
+#include <QTimer>
 #include <QVariantAnimation>
 #include <QWidget>
 #include <functional>
@@ -19,13 +21,20 @@ class QPushButton;
 class QTextBrowser;
 class QToolButton;
 
+#if defined(Q_OS_LINUX)
+namespace LayerShellQt
+{
+class Window;
+}
+#endif
+
 class AIAssistantOverlay : public QWidget
 {
 public:
     AIAssistantOverlay();
     ~AIAssistantOverlay();
 
-    void Configure(const QString &position, int durationMs, bool webEnabled, int width, int height, const QString &theme);
+    void Configure(const QString &position, int durationMs, bool webEnabled, int width, int height, const QString &theme, bool autoScroll);
     void ShowStatus(const QString &status, const QString &transcript = {});
     void ShowAnswer(const QString &answer, const QStringList &sources);
     void ShowError(const QString &error);
@@ -49,7 +58,17 @@ private:
     QPushButton *m_cancel;
     QPushButton *m_clear;
     QGraphicsOpacityEffect *m_opacity;
+#if defined(Q_OS_LINUX)
+    LayerShellQt::Window *m_layerWindow;
+#endif
     QVariantAnimation m_countdown;
+    QTimer m_autoScrollDelay;
+    QTimer m_autoScrollTimer;
+    QElapsedTimer m_autoScrollElapsed;
+    qreal m_autoScrollPosition;
+    bool m_autoScrollEnabled;
+    bool m_autoScrollCancelled;
+    bool m_countdownPending;
     QString m_position;
     QString m_answer;
     QStringList m_sources;
@@ -65,4 +84,6 @@ private:
     void ApplyTheme(bool charcoal);
     void ResizeToContent(bool busy);
     void Show(bool busy);
+    void StopAutoScroll();
+    void StartCountdown();
 };

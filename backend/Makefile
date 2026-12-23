@@ -32,6 +32,7 @@ GDK_PIXBUF_LIBS := $(shell pkg-config --libs gdk-pixbuf-2.0 2>/dev/null || echo 
 SDBUS_LIBS := $(shell pkg-config --libs sdbus-c++)
 AI_ASSISTANT_PACKAGES := Qt6Widgets Qt6DBus x11
 AI_ASSISTANT_LIBS := $(shell pkg-config --libs $(AI_ASSISTANT_PACKAGES))
+AI_ASSISTANT_LIBS += -lLayerShellQtInterface
 QT_LIBEXEC := $(shell pkg-config --variable=libexecdir Qt6Core)
 MOC := $(QT_LIBEXEC)/moc
 RCC := $(QT_LIBEXEC)/rcc

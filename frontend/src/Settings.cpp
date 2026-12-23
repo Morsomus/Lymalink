@@ -316,6 +316,7 @@ bool Settings::LoadConfig()
     m_aiAssistantOverlayWidth = m_settings.value("OverlayWidth", m_aiAssistantOverlayWidth).toInt();
     m_aiAssistantOverlayHeight = m_settings.value("OverlayHeight", m_aiAssistantOverlayHeight).toInt();
     m_aiAssistantOverlayTheme = m_settings.value("OverlayTheme", m_aiAssistantOverlayTheme).toString();
+    m_aiAssistantOverlayAutoScroll = m_settings.value("OverlayAutoScroll", m_aiAssistantOverlayAutoScroll).toBool();
     m_aiAssistantShowErrors = m_settings.value("ShowErrors", m_aiAssistantShowErrors).toBool();
     m_aiAssistantWebEnabled = m_settings.value("WebEnabled", m_aiAssistantWebEnabled).toBool();
     m_settings.endGroup();
@@ -879,7 +880,7 @@ bool Settings::SaveValue(Key key, const QVariant &value, bool emitSignal)
         }
         case AIAssistantOverlayWidth:
         {
-            m_aiAssistantOverlayWidth = qBound(420, value.toInt(), 1000);
+            m_aiAssistantOverlayWidth = qBound(380, value.toInt(), 1000);
             group = GROUP_AI_ASSISTANT;
             settingsKey = "OverlayWidth";
             settingsValue = m_aiAssistantOverlayWidth;
@@ -899,6 +900,14 @@ bool Settings::SaveValue(Key key, const QVariant &value, bool emitSignal)
             group = GROUP_AI_ASSISTANT;
             settingsKey = "OverlayTheme";
             settingsValue = m_aiAssistantOverlayTheme;
+            break;
+        }
+        case AIAssistantOverlayAutoScroll:
+        {
+            m_aiAssistantOverlayAutoScroll = value.toBool();
+            group = GROUP_AI_ASSISTANT;
+            settingsKey = "OverlayAutoScroll";
+            settingsValue = m_aiAssistantOverlayAutoScroll;
             break;
         }
         case AIAssistantShowErrors:
@@ -1101,6 +1110,7 @@ void Settings::SetDefaults()
     m_aiAssistantOverlayWidth = 480;
     m_aiAssistantOverlayHeight = 600;
     m_aiAssistantOverlayTheme = "charcoal";
+    m_aiAssistantOverlayAutoScroll = true;
     m_aiAssistantShowErrors = true;
     m_aiAssistantWebEnabled = false;
 }
@@ -1389,6 +1399,7 @@ void Settings::SavePlainValues()
     m_settings.setValue("OverlayWidth", m_aiAssistantOverlayWidth);
     m_settings.setValue("OverlayHeight", m_aiAssistantOverlayHeight);
     m_settings.setValue("OverlayTheme", m_aiAssistantOverlayTheme);
+    m_settings.setValue("OverlayAutoScroll", m_aiAssistantOverlayAutoScroll);
     m_settings.setValue("ShowErrors", m_aiAssistantShowErrors);
     m_settings.setValue("WebEnabled", m_aiAssistantWebEnabled);
     m_settings.endGroup();

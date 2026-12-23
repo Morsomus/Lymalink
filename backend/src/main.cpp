@@ -61,9 +61,16 @@ int main(int argc, char* argv[])
         QCoreApplication::addLibraryPath(plugins);
     }
 
-    // XWayland honors overlay coordinates on Wayland desktops.
-    if (!qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") && !qEnvironmentVariableIsEmpty("DISPLAY"))
+    // Use native Wayland for reliable overlay pointer input over KDE games
+    const bool nativeWaylandOverlay = !qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")
+        && qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(':').contains("KDE", Qt::CaseInsensitive);
+    if (nativeWaylandOverlay)
     {
+        qputenv("QT_QPA_PLATFORM", "wayland");
+    }
+    else if (!qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") && !qEnvironmentVariableIsEmpty("DISPLAY"))
+    {
+        // Other Wayland desktops retain XWayland positioning
         qputenv("QT_QPA_PLATFORM", "xcb");
     }
 

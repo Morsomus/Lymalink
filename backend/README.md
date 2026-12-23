@@ -19,6 +19,7 @@ sudo apt install \
   catch2 \
   libcanberra-dev \
   libgdk-pixbuf-2.0-dev \
+  liblayershellqtinterface-dev \
   libsdbus-c++-dev \
   libsqlite3-dev \
   libssl-dev \
@@ -27,8 +28,11 @@ sudo apt install \
   pkg-config \
   qt6-base-dev \
   qt6-base-dev-tools \
+  qt6-wayland \
   libx11-dev
 ```
+
+LayerShellQt 6.6+ must match the backend's Qt runtime. On Fedora, install `layer-shell-qt-devel` and `qt6-qtwayland`.
 
 ### Build Script
 

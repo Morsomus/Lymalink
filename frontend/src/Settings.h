@@ -96,6 +96,7 @@ class Settings : public QObject
     Q_PROPERTY(int aiAssistantOverlayWidth READ GetAIAssistantOverlayWidth NOTIFY signalConfigChanged)
     Q_PROPERTY(int aiAssistantOverlayHeight READ GetAIAssistantOverlayHeight NOTIFY signalConfigChanged)
     Q_PROPERTY(QString aiAssistantOverlayTheme READ GetAIAssistantOverlayTheme NOTIFY signalConfigChanged)
+    Q_PROPERTY(bool aiAssistantOverlayAutoScroll READ GetAIAssistantOverlayAutoScroll NOTIFY signalConfigChanged)
     Q_PROPERTY(bool aiAssistantShowErrors READ GetAIAssistantShowErrors NOTIFY signalConfigChanged)
     Q_PROPERTY(bool aiAssistantWebEnabled READ GetAIAssistantWebEnabled NOTIFY signalConfigChanged)
 
@@ -170,7 +171,8 @@ public:
         AIAssistantTranscriptionUrl,
         AIAssistantTranscriptionModel,
         AIAssistantTranscriptionApiKey,
-        AIAssistantMaxTokens
+        AIAssistantMaxTokens,
+        AIAssistantOverlayAutoScroll
     };
     Q_ENUM(Key)
 
@@ -269,6 +271,7 @@ public:
     inline int GetAIAssistantOverlayWidth() const { return m_aiAssistantOverlayWidth; }
     inline int GetAIAssistantOverlayHeight() const { return m_aiAssistantOverlayHeight; }
     inline QString GetAIAssistantOverlayTheme() const { return m_aiAssistantOverlayTheme; }
+    inline bool GetAIAssistantOverlayAutoScroll() const { return m_aiAssistantOverlayAutoScroll; }
     inline bool GetAIAssistantShowErrors() const { return m_aiAssistantShowErrors; }
     inline bool GetAIAssistantWebEnabled() const { return m_aiAssistantWebEnabled; }
 
@@ -355,6 +358,7 @@ private:
     int m_aiAssistantOverlayWidth;
     int m_aiAssistantOverlayHeight;
     QString m_aiAssistantOverlayTheme;
+    bool m_aiAssistantOverlayAutoScroll;
     bool m_aiAssistantShowErrors;
     bool m_aiAssistantWebEnabled;
 

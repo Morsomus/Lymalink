@@ -38,7 +38,7 @@ MAX_TOOL_CHARS = 55000
 MAX_HISTORY_MESSAGES = 12
 
 ASSISTANT_IDENTITY = (
-    "Your name is Lyma. You are Lymalink's AI assistant. "
+    "Your name is Lyma. "
     "Introduce yourself as Lyma when asked who you are or when an introduction "
     "is appropriate. Once you have introduced yourself in the conversation, "
     "introduce yourself again only if the user explicitly asks your name."
@@ -185,7 +185,10 @@ def web_fetch(url) -> dict[str, str]:
         return {"error": "Too many redirects."}
 
     # Extract article text and bound the content returned to the model.
-    content = extract(html, url=current_url, include_comments=False)
+    content = extract(
+        html, url=current_url, include_comments=False,
+        output_format="txt", with_metadata=False,
+    )
     if not content:
         return {"error": "Could not extract page content."}
 

@@ -118,6 +118,9 @@ REQUIRED_FRONTEND_QT_PLUGIN_FILES=(
     xcbglintegrations/libqxcb-egl-integration.so
     xcbglintegrations/libqxcb-glx-integration.so
 )
+REQUIRED_BACKEND_QT_PLUGIN_FILES=(
+    wayland-shell-integration/libxdg-shell.so
+)
 
 ##############################################################################
 
@@ -163,11 +166,11 @@ check_frontend_plugin_bundle() {
     local missing=0
 
     # Verify all required Qt plugins are present in the payload
-    for plugin_file in "${REQUIRED_FRONTEND_QT_PLUGIN_FILES[@]}"; do
+    for plugin_file in "${REQUIRED_FRONTEND_QT_PLUGIN_FILES[@]}" "${REQUIRED_BACKEND_QT_PLUGIN_FILES[@]}"; do
         if [ -f "$SCRIPT_DIR/lib/lymalink/frontend/plugins/$plugin_file" ]; then
             continue
         fi
-        echo "==> ERROR: Bad frontend runtime payload: missing bundled Qt plugin: $plugin_file" >&2
+        echo "==> ERROR: Bad Qt runtime payload: missing bundled plugin: $plugin_file" >&2
         missing=1
     done
 
@@ -1310,6 +1313,7 @@ for payload_file in \
     "$SCRIPT_DIR/bin/Lymalink" \
     "$FRONTEND_BINARY" \
     "$FRONTEND_QT_BUILD_VERSION_FILE" \
+    "$FRONTEND_PRIVATE_LIB_DIR/libLayerShellQtInterface.so.6" \
     "$SCRIPT_DIR/bin/lymalinkd" \
     "$SCRIPT_DIR/lib/lymalink/ai-assistant/lymalink-ai-assistant" \
     "$SCRIPT_DIR/lib/lymalink/ai-assistant/_internal/base_library.zip" \
@@ -1392,6 +1396,10 @@ install -m 644 "$SCRIPT_DIR/share/icons/hicolor/256x256/apps/lymalink.png" "$ICO
 install -m 644 "$SCRIPT_DIR/share/applications/lymalink.desktop" "$APPLICATION_DIR/lymalink.desktop"
 install -m 644 "$SCRIPT_DIR/share/Lymalink/64x64-lymalink-test-icon.png" "$APP_DATA_DIR/64x64-lymalink-test-icon.png"
 install -m 644 "$SCRIPT_DIR/share/Lymalink/lymalinkd-tray-icon.png" "$APP_DATA_DIR/lymalinkd-tray-icon.png"
+lymalinkd_was_enabled=0
+if systemctl --user is-enabled --quiet lymalinkd.service 2>/dev/null; then
+    lymalinkd_was_enabled=1
+fi
 install -m 644 "$SCRIPT_DIR/systemd/lymalinkd.service" "$SERVICE_DIR/lymalinkd.service"
 install -m 644 "$SCRIPT_DIR/systemd/lymalink-ui.service" "$SERVICE_DIR/lymalink-ui.service"
 
@@ -1431,6 +1439,10 @@ esac
 # Refresh systemd user unit configurations
 echo "==> Reloading systemd user units..."
 systemctl --user daemon-reload
+# Move existing autostart links without enabling a previously disabled service
+if [ "$lymalinkd_was_enabled" -eq 1 ]; then
+    systemctl --user reenable lymalinkd.service
+fi
 
 # Refresh GTK icon cache if the utility is available
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then

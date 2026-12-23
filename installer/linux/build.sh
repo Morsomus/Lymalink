@@ -98,6 +98,9 @@ REQUIRED_FRONTEND_QT_PLUGIN_FILES=(
     xcbglintegrations/libqxcb-egl-integration.so
     xcbglintegrations/libqxcb-glx-integration.so
 )
+REQUIRED_BACKEND_QT_PLUGIN_FILES=(
+    wayland-shell-integration/libxdg-shell.so
+)
 
 ##############################################################################
 
@@ -361,12 +364,12 @@ copy_frontend_qt_library_closure() {
     # Ensure bundled Qt lib dir exists
     mkdir -p "$FRONTEND_BUNDLE_DIR/lib"
 
-    # Repeat until no new Qt libs are added
+    # Repeat until no new Qt or native overlay libraries are added
     while :; do
         pass=$((pass + 1))
         before_count="$(find "$FRONTEND_BUNDLE_DIR/lib" -maxdepth 1 -type f -o -type l | wc -l)"
 
-        # Scan executable and bundled libs for Qt deps
+        # Scan both executables and bundled libraries for their Qt dependencies
         while IFS= read -r artifact; do
             if ! output="$(LD_LIBRARY_PATH="$qt_lib_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$artifact" 2>/dev/null)"; then
                 continue
@@ -388,9 +391,13 @@ copy_frontend_qt_library_closure() {
                             fi
                         done
                         ;;
+                    *"libLayerShellQtInterface".so.*"=>"*)
+                        library_path="$(printf '%s\n' "$line" | sed -E 's/^.*=>[[:space:]]*([^[:space:]]+)[[:space:]]+\(.*$/\1/')"
+                        copy_library_family "$library_path" "$FRONTEND_BUNDLE_DIR/lib"
+                        ;;
                 esac
             done <<< "$output"
-        done < <(find "$FRONTEND_BUNDLE_DIR" -type f \( -name 'Lymalink' -o -name '*.so' -o -name '*.so.*' \) | sort)
+        done < <(find "$RELEASE_DIR/bin/lymalinkd" "$FRONTEND_BUNDLE_DIR" -type f \( -name 'lymalinkd' -o -name 'Lymalink' -o -name '*.so' -o -name '*.so.*' \) | sort)
 
         # Stop when closure stops growing or pass limit (8) is hit
         after_count="$(find "$FRONTEND_BUNDLE_DIR/lib" -maxdepth 1 -type f -o -type l | wc -l)"
@@ -402,6 +409,10 @@ copy_frontend_qt_library_closure() {
     # Require QtCore as a basic sanity check
     if [ ! -e "$FRONTEND_BUNDLE_DIR/lib/libQt6Core.so.6" ]; then
         echo "==> ERROR: Bundled frontend Qt closure is missing libQt6Core.so.6." >&2
+        exit 1
+    fi
+    if [ ! -e "$FRONTEND_BUNDLE_DIR/lib/libLayerShellQtInterface.so.6" ]; then
+        echo "==> ERROR: Bundled backend runtime is missing libLayerShellQtInterface.so.6." >&2
         exit 1
     fi
 }
@@ -450,7 +461,7 @@ copy_frontend_qt_runtime() {
 
     # Copy selected Qt plugins
     if [ -d "$qt_plugin_dir" ]; then
-        for plugin_file in "${FRONTEND_QT_PLUGIN_FILES[@]}"; do
+        for plugin_file in "${FRONTEND_QT_PLUGIN_FILES[@]}" "${REQUIRED_BACKEND_QT_PLUGIN_FILES[@]}"; do
             source_file="$qt_plugin_dir/$plugin_file"
             if [ -f "$source_file" ]; then
                 echo "==> Copying Qt plugin: $plugin_file"
@@ -534,11 +545,11 @@ validate_frontend_plugin_bundle() {
     local missing=0
 
     # Check each required Qt plugin exists
-    for plugin_file in "${REQUIRED_FRONTEND_QT_PLUGIN_FILES[@]}"; do
+    for plugin_file in "${REQUIRED_FRONTEND_QT_PLUGIN_FILES[@]}" "${REQUIRED_BACKEND_QT_PLUGIN_FILES[@]}"; do
         if [ -f "$FRONTEND_BUNDLE_DIR/plugins/$plugin_file" ]; then
             continue
         fi
-        echo "==> ERROR: Frontend bundle is missing required Qt plugin: $plugin_file" >&2
+        echo "==> ERROR: Qt bundle is missing required plugin: $plugin_file" >&2
         missing=1
     done
 
@@ -612,7 +623,7 @@ validate_frontend_elf_dependencies() {
             printf '%s\n' "$output" | grep -E 'version `.* not found|=>[[:space:]]*not found' >&2
             missing=1
         fi
-    done < <(find "$FRONTEND_BUNDLE_DIR" -type f \( -name 'Lymalink' -o -name '*.so' -o -name '*.so.*' \) | sort)
+    done < <(find "$RELEASE_DIR/bin/lymalinkd" "$FRONTEND_BUNDLE_DIR" -type f \( -name 'lymalinkd' -o -name 'Lymalink' -o -name '*.so' -o -name '*.so.*' \) | sort)
 
     # Fail if any bundled artifact has unresolved deps
     if [ "$missing" -ne 0 ]; then
@@ -876,7 +887,8 @@ EOF
 cat > "$RELEASE_DIR/systemd/lymalinkd.service" <<'EOF'
 [Unit]
 Description=Lymalink Backend Daemon
-After=default.target
+After=graphical-session.target
+PartOf=graphical-session.target
 
 [Service]
 ExecStart=HOME_PLACEHOLDER/.local/bin/lymalinkd
@@ -887,7 +899,7 @@ StandardOutput=journal
 StandardError=journal
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target
 EOF
 
 cat > "$RELEASE_DIR/systemd/lymalink-ui.service" <<'EOF'

@@ -333,11 +333,17 @@ _install_service() {
     echo "==> Installing systemd user service..."
     mkdir -p "$INSTALL_SERVICE_DIR"
 
+    local service_was_enabled=0
+    if _service_is_enabled; then
+        service_was_enabled=1
+    fi
+
     # Write the service file
     cat > "$SERVICE_FILE" <<EOF
 [Unit]
 Description=Lymalink Backend Daemon
-After=default.target
+After=graphical-session.target
+PartOf=graphical-session.target
 
 [Service]
 ExecStart=${INSTALL_BIN_DIR}/${SERVICE_NAME}
@@ -348,11 +354,15 @@ StandardOutput=journal
 StandardError=journal
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target
 EOF
 
     echo "==> Service file written to $SERVICE_FILE"
     systemctl --user daemon-reload
+    # Move existing autostart links to the graphical session target
+    if [ "$service_was_enabled" -eq 1 ]; then
+        systemctl --user reenable "$SERVICE_NAME"
+    fi
     echo "==> systemd user daemon reloaded."
 }
 
