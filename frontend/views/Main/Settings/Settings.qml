@@ -1467,7 +1467,11 @@ Item {
                             Layout.columnSpan: 2
                             Layout.fillWidth: true
 
-                            text: qsTr("Connect to local or external AI and speech transcription services for voice controlled AI assistance and web research. Configure each service's API protocol, address, model and authentication as required.")
+                            text: qsTr(
+                                    qsTr("Connect to local or external AI and speech transcription services for voice controlled AI assistance and web research.\n") +
+                                    qsTr("Configure each service's API protocol, address, model and authentication as required.\n") +
+                                    qsTr("Currently works on the desktop and over windowed applications.")
+                                )
                         }
 
                         C_SettingRow {

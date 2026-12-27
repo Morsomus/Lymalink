@@ -9,7 +9,7 @@ Build and configuration information for the AI Assistant API module on Linux and
 - A running [backend](../backend/README.md) in a graphical desktop session for push-to-talk and the response window.
 - The [frontend](../frontend/README.md) for configuration under **Settings → AI Assistant API**.
 
-The feature is disabled by default. Standalone text chat requires neither the backend nor a transcription service.
+The feature is disabled by default. Standalone CLI text chat requires neither the backend nor a transcription service.
 
 ## Linux
 

@@ -27,11 +27,6 @@
 // [ACHIEVEMENT_API_NAME]
 // HaveAchieved=1
 // HaveAchievedTime=1712345678
-//
-// Legacy/Fallback INI format secondary:
-// [ACHIEVEMENT_API_NAME]
-// HaveAchieved=1
-// HaveHaveAchievedTime=1712345678
 /////////////////////////////////////////////////////////
 
 #include "GoldbergParser.h"

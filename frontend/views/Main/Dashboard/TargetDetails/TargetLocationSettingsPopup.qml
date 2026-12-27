@@ -47,6 +47,7 @@ Popup {
         { label: qsTr("SmartSteamEmu"), value: "SmartSteamEmu", filePattern: "*.bin" },
         { label: qsTr("Tenoke"), value: "Tenoke", filePattern: "*.ini" },
         { label: qsTr("SOVEREIGN"), value: "SOVEREIGN", filePattern: "*.ini" },
+        { label: qsTr("ALI213"), value: "ALI213", filePattern: "*.Bin" },
         { label: qsTr("NemirtingasGalaxyEmulator"), value: "GOG-N", filePattern: "*.json" }
     ]
     readonly property string draftAchievementLocation: draftAchievementLocationIsFolder
@@ -425,7 +426,7 @@ Popup {
 
             Label {
                 Layout.fillWidth: true
-                text: qsTr("Game Installation Directory (Optional - Tenoke, SOVEREIGN, NemirtingasGalaxyEmulator)")
+                text: qsTr("Game Installation Directory (Optional - Tenoke, SOVEREIGN, ALI213, NemirtingasGalaxyEmulator)")
                 color: Themes.targetSettings.colors.bodyText
                 font.pixelSize: Themes.targetSettings.fontSizes.body
             }

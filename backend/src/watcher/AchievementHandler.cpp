@@ -16,6 +16,7 @@
 #include "../tools/parsers/SSEParser.h"
 #include "../tools/parsers/TenokeParser.h"
 #include "../tools/parsers/SovereignParser.h"
+#include "../tools/parsers/ALI213Parser.h"
 #include "../tools/Logger.h"
 
 #include <unistd.h>
@@ -729,6 +730,11 @@ AchievementParser* AchievementHandler::CreateParser(const std::string& emulatorT
     {
         LOG_BE(Urgency::Debug, "Creating SOVEREIGN parser.");
         return new SovereignParser();
+    }
+    else if (emulatorType == "ALI213")
+    {
+        LOG_BE(Urgency::Debug, "Creating ALI213 parser.");
+        return new ALI213Parser();
     }
 
     LOG_BE(Urgency::Warning, "Unknown emulator type: %s", emulatorType.c_str());

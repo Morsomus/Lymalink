@@ -64,6 +64,7 @@ private:
     std::string FindNemirtingasDir(const AppIdDirPathScanTarget& target, const std::function<bool()>& shouldStopScanning) const;
     std::string FindTenokeDir(const AppIdDirPathScanTarget& target, const std::function<bool()>& shouldStopScanning) const;
     std::string FindSovereignDir(const AppIdDirPathScanTarget& target, std::string& achievementFileName, const std::function<bool()>& shouldStopScanning) const;
+    std::string FindALI213Dir(const AppIdDirPathScanTarget& target, const std::function<bool()>& shouldStopScanning) const;
     std::string FindGogPrefixAppIdDir(const AppIdDirPathScanTarget& target, const std::vector<std::string>& gogIds, const std::function<bool()>& shouldStopScanning) const;
     std::vector<std::string> FindGogIds(const std::string& installationDir) const;
     std::string JoinIds(const std::vector<std::string>& ids) const;

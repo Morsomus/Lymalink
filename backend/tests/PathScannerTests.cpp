@@ -23,6 +23,122 @@ namespace fs = std::filesystem;
 
 /////////////////////////////////////////////////////////////////////
 
+TEST_CASE("pathScanner_detectsALI213InTheInstallationTree", "[pathscanner][ali213]")
+{
+    const fs::path root = "/tmp/lymalink_pathscanner_ali213";
+    fs::remove_all(root);
+    const fs::path installDir = root / "Game";
+    const fs::path exeDir = installDir / "Binaries" / "Win64";
+    const fs::path configDir = installDir / "Config" / "Steam";
+    const fs::path prefix = root / "prefix";
+    fs::create_directories(configDir);
+    fs::create_directories(prefix);
+
+    fs::path statsDir = exeDir / "Profile" / "Player" / "Stats";
+    fs::path alternateStatsDir;
+    fs::path exePath = exeDir / "Game.exe";
+    bool expectMatch = true;
+
+    SECTION("SteamConfig.ini can be separate from the save")
+    {
+        std::ofstream(configDir / "SteamConfig.ini") << "[Settings]\nAppID = 123\nPlayerName = Player\nSaveType = 0\n";
+        exePath = installDir / "Launcher.exe";
+    }
+    SECTION("ALI213.ini can use a profile without a player folder")
+    {
+        std::ofstream(configDir / "ALI213.ini") << "[Settings]\nAppID=123\n";
+        statsDir = exeDir / "Profile" / "Stats";
+    }
+    SECTION("a profile beside the executable wins over another matching profile")
+    {
+        std::ofstream(configDir / "valve.ini") << "[Settings]\nAppID=123\nPlayerName=Player\nSaveType=0\n";
+        const fs::path otherStats = installDir / "Other" / "Profile" / "Player" / "Stats";
+        fs::create_directories(otherStats);
+        std::ofstream(otherStats / "Achievements.Bin");
+    }
+    SECTION("two profiles away from the executable return a single match")
+    {
+        std::ofstream(configDir / "ALI213.ini") << "[Settings]\nAppID=123\nPlayerName=Player\nSaveType=0\n";
+        alternateStatsDir = installDir / "Other" / "Profile" / "Player" / "Stats";
+        fs::create_directories(alternateStatsDir);
+        std::ofstream(alternateStatsDir / "Achievements.Bin");
+        exePath = installDir / "Launcher.exe";
+    }
+    SECTION("an unrelated AppID does not match")
+    {
+        std::ofstream(configDir / "ALI213.ini") << "[Settings]\nAppID=456\nPlayerName=Player\nSaveType=0\n";
+        expectMatch = false;
+    }
+
+    fs::create_directories(statsDir);
+    std::ofstream(statsDir / "Achievements.Bin");
+
+    PathScanner scanner;
+    scanner.SetTargets({AppIdDirPathScanTarget{123, "123", prefix.string(), exePath.string(), installDir.string(), ""}});
+    const std::vector<AppIdDirPathScanResult> results = scanner.ScanOnceForAppIdDir();
+
+    if (expectMatch)
+    {
+        REQUIRE(results.size() == 1);
+        CHECK(results[0].appidDirFound);
+        CHECK(results[0].emulatorType == "ALI213");
+        const fs::path foundDir = results[0].appidDirLocation;
+        CHECK((foundDir == statsDir || foundDir == alternateStatsDir));
+    }
+    else
+    {
+        CHECK(results.empty());
+    }
+
+    fs::remove_all(root);
+}
+
+/////////////////////////////////////////////////////////////////////
+
+#if !defined(_WIN32)
+TEST_CASE("pathScanner_detectsALI213InWineDocuments", "[pathscanner][ali213]")
+{
+    const fs::path root = "/tmp/lymalink_pathscanner_ali213_documents";
+    fs::remove_all(root);
+    const fs::path installDir = root / "Game";
+    const fs::path prefixRoot = root / "prefixes";
+    const fs::path driveRoot = prefixRoot / "Game" / "windows-volume";
+    const fs::path userDir = driveRoot / "users" / "steamuser";
+    const fs::path documents = root / "Documents";
+    fs::create_directories(installDir);
+    fs::create_directories(userDir);
+    fs::create_directories(documents);
+    fs::create_directory_symlink(documents, userDir / "Documents");
+    fs::create_directory_symlink(documents, userDir / "My Documents");
+
+    std::ofstream(installDir / "valve.ini") << "[Settings]\nAppID=123\nPlayerName=Player\nSaveType=1\n";
+    PathScanner scanner;
+
+    for (const char* saveFolder : {"VALVE", "ALI213"})
+    {
+        const fs::path statsDir = documents / saveFolder / "123" / "Player" / "Stats";
+        fs::create_directories(statsDir);
+        std::ofstream(statsDir / "Achievements.Bin");
+
+        for (const fs::path& prefix : {driveRoot, prefixRoot})
+        {
+            scanner.SetTargets({AppIdDirPathScanTarget{123, "123", prefix.string(), "", installDir.string(), ""}});
+            const std::vector<AppIdDirPathScanResult> results = scanner.ScanOnceForAppIdDir();
+            REQUIRE(results.size() == 1);
+            CHECK(results[0].appidDirFound);
+            CHECK(results[0].emulatorType == "ALI213");
+            CHECK(fs::path(results[0].appidDirLocation) == statsDir);
+        }
+
+        fs::remove_all(statsDir);
+    }
+
+    fs::remove_all(root);
+}
+
+/////////////////////////////////////////////////////////////////////
+#endif
+
 TEST_CASE("pathScanner_detectsNemirtingasBelowInstallationDir", "[pathscanner]")
 {
     const fs::path root = "/tmp/lymalink_pathscanner_nemirtingas";

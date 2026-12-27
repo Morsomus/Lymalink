@@ -66,6 +66,7 @@ qt_add_executable(lymalinkd
     src/tools/parsers/SSEParser.cpp src/tools/parsers/SSEParser.h
     src/tools/parsers/TenokeParser.cpp src/tools/parsers/TenokeParser.h
     src/tools/parsers/SovereignParser.cpp src/tools/parsers/SovereignParser.h
+    src/tools/parsers/ALI213Parser.cpp src/tools/parsers/ALI213Parser.h
     src/service/ai-assistant/AIAssistant.cpp src/service/ai-assistant/AIAssistant.h
     src/service/ai-assistant/components/AIAssistantWorker.cpp src/service/ai-assistant/components/AIAssistantWorker.h
     src/service/ai-assistant/components/AIAssistantOverlay.cpp src/service/ai-assistant/components/AIAssistantOverlay.h

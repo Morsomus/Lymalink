@@ -10,6 +10,8 @@
 #include "PathScanner.h"
 #include "Defines.h"
 #include "../tools/Logger.h"
+#include "../tools/Utils.h"
+#include "../tools/parsers/ALI213Parser.h"
 #include "../tools/parsers/SovereignParser.h"
 
 #include <algorithm>
@@ -113,6 +115,14 @@ std::vector<AppIdDirPathScanResult> PathScanner::ScanOnceForAppIdDir(const std::
             {
                 results.push_back(AppIdDirPathScanResult{target.targetId, sovereignDir, "SOVEREIGN", joinedGogIds, true, sovereignFileName});
                 LOG_BE(Urgency::Debug, "Found SOVEREIGN dir: targetId=%d path=%s", target.targetId, sovereignDir.c_str());
+                continue;
+            }
+
+            const std::string ali213Dir = FindALI213Dir(target, shouldStopScanning);
+            if (!ali213Dir.empty())
+            {
+                results.push_back(AppIdDirPathScanResult{target.targetId, ali213Dir, "ALI213", joinedGogIds, true});
+                LOG_BE(Urgency::Debug, "Found ALI213 dir: targetId=%d path=%s", target.targetId, ali213Dir.c_str());
                 continue;
             }
 
@@ -776,6 +786,188 @@ std::string PathScanner::FindSovereignDir(const AppIdDirPathScanTarget& target, 
         return achievementsDir;
     }
 
+    return "";
+}
+
+/////////////////////////////////////////////////////////////////////
+
+std::string PathScanner::FindALI213Dir(const AppIdDirPathScanTarget& target, const std::function<bool()>& shouldStopScanning) const
+{
+    std::error_code ec;
+    if (!fs::is_directory(target.installationDir, ec) || target.appId.find_first_not_of("0123456789") != std::string::npos)
+    {
+        return "";
+    }
+
+    std::vector<fs::path> profiles;
+    std::vector<fs::path> localStatsPaths;
+    std::vector<std::string> documentsPlayers;
+    const fs::path executableDir = fs::path(target.executableLocation).parent_path();
+    std::size_t executableProfileCount = 0;
+
+    // Config and Profile can be in different parts of the install tree
+    fs::recursive_directory_iterator it(target.installationDir, fs::directory_options::skip_permission_denied, ec);
+    const fs::recursive_directory_iterator end;
+    for (; it != end && !ec; it.increment(ec))
+    {
+        if (shouldStopScanning && shouldStopScanning())
+        {
+            return "";
+        }
+
+        std::error_code entryEc;
+        const std::string fileName = Utils::ToLower(it->path().filename().string());
+        if (fileName == "profile" && it->is_directory(entryEc))
+        {
+            // Check profiles next to the executable first
+            if (!executableDir.empty() && fs::equivalent(it->path().parent_path(), executableDir, entryEc))
+            {
+                profiles.insert(profiles.begin() + executableProfileCount, it->path());
+                ++executableProfileCount;
+            }
+            else
+            {
+                profiles.push_back(it->path());
+            }
+            it.disable_recursion_pending();
+            continue;
+        }
+
+        if ((fileName != "ali213.ini" && fileName != "valve.ini" && fileName != "steamconfig.ini") || !it->is_regular_file(entryEc))
+        {
+            continue;
+        }
+
+        const std::string configPath = it->path().string();
+        if (Utils::ReadIniValue(configPath, "Settings", "AppID") != target.appId)
+        {
+            continue;
+        }
+
+        // SaveType 1 uses Documents. Missing SaveType uses Profile/Stats
+        const std::string saveType = Utils::ReadIniValue(configPath, "Settings", "SaveType");
+        if (!saveType.empty() && saveType != "0" && saveType != "1")
+        {
+            continue;
+        }
+
+        const std::string playerName = saveType.empty() ? "" : Utils::ReadIniValue(configPath, "Settings", "PlayerName");
+        if (!saveType.empty() && (playerName.empty() || playerName == "." || playerName == ".." || playerName.find_first_of("/\\:") != std::string::npos))
+        {
+            continue;
+        }
+
+        if (saveType == "1")
+        {
+            documentsPlayers.push_back(playerName);
+            continue;
+        }
+
+        const fs::path statsPath = fs::path(playerName) / "Stats";
+        if (std::ranges::find(localStatsPaths, statsPath) == localStatsPaths.end())
+        {
+            localStatsPaths.insert(saveType.empty() ? localStatsPaths.begin() : localStatsPaths.end(), statsPath);
+        }
+    }
+
+    if (ec)
+    {
+        LOG_BE(Urgency::Warning, "Scan error: targetId=%d installDir=%s error=%s", target.targetId, target.installationDir.c_str(), ec.message().c_str());
+        return "";
+    }
+
+    // Check local profiles before scanning Documents
+    const std::string achievementFileName = ALI213Parser().GetFileName();
+    for (const fs::path& profile : profiles)
+    {
+        if (shouldStopScanning && shouldStopScanning())
+        {
+            return "";
+        }
+        for (const fs::path& statsPath : localStatsPaths)
+        {
+            const fs::path directory = profile / statsPath;
+            std::error_code fileEc;
+            if (fs::is_regular_file(directory / achievementFileName, fileEc))
+            {
+                const fs::path resolved = fs::canonical(directory, fileEc);
+                if (!fileEc)
+                {
+                    return resolved.string();
+                }
+            }
+        }
+    }
+
+    if (documentsPlayers.empty() || (shouldStopScanning && shouldStopScanning()))
+    {
+        return "";
+    }
+
+    auto CheckDocumentsDir = [&](const fs::path& documents) -> std::string
+    {
+        for (const std::string& player : documentsPlayers)
+        {
+            for (const char* saveFolder : {"VALVE", "ALI213"})
+            {
+                const fs::path directory = documents / saveFolder / target.appId / player / "Stats";
+                std::error_code fileEc;
+                if (fs::is_regular_file(directory / achievementFileName, fileEc))
+                {
+                    const fs::path resolved = fs::canonical(directory, fileEc);
+                    if (!fileEc)
+                    {
+                        return resolved.string();
+                    }
+                }
+            }
+        }
+        return "";
+    };
+
+#if defined(_WIN32)
+    // Check the default Documents location under the user profile
+    if (const char* userProfile = std::getenv("USERPROFILE"); userProfile && *userProfile)
+    {
+        const fs::path documents = fs::path(userProfile) / "Documents";
+        const std::string foundDir = CheckDocumentsDir(documents);
+        return foundDir;
+    }
+#else
+    fs::recursive_directory_iterator prefixIt(target.prefixLocation, fs::directory_options::skip_permission_denied, ec);
+    for (; prefixIt != end && !ec; prefixIt.increment(ec))
+    {
+        if (shouldStopScanning && shouldStopScanning())
+        {
+            return "";
+        }
+
+        std::error_code entryEc;
+        if (!prefixIt->is_directory(entryEc))
+        {
+            continue;
+        }
+
+        // Check Wine Documents aliases before skipping symlinks
+        const fs::path& directory = prefixIt->path();
+        if (prefixIt.depth() >= 2 && directory.parent_path().parent_path().filename() == "users")
+        {
+            prefixIt.disable_recursion_pending();
+            if (directory.filename() != "Documents" && directory.filename() != "My Documents")
+            {
+                continue;
+            }
+            if (const std::string foundDir = CheckDocumentsDir(directory); !foundDir.empty())
+            {
+                return foundDir;
+            }
+        }
+        else if (ShouldSkipLinuxPrefixScanDirectory(*prefixIt, entryEc))
+        {
+            prefixIt.disable_recursion_pending();
+        }
+    }
+#endif
     return "";
 }
 

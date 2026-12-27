@@ -23,25 +23,33 @@ namespace fs = std::filesystem;
 
 /////////////////////////////////////////////////////////
 
-TEST_CASE("sovereignWatcher_tracksCustomFolderAndDirectFile", "[sovereign][watcher]")
+TEST_CASE("achievementWatcher_tracksCustomFolderAndDirectFile", "[sovereign][ali213][watcher]")
 {
     struct FileCase
     {
+        const char* emulatorType;
         const char* fileName;
         const char* contents;
         const char* key;
+        bool directFileOnly = false;
     };
     const FileCase files[] = {
-        {"SOVEREIGN.ini", "[Achievements]\nSOV_KEY=1785652344\n", "SOV_KEY"},
-        {"achievements.ini", "[INI_KEY]\nUnlocked=1785652344\n", "INI_KEY"}
+        {"SOVEREIGN", "SOVEREIGN.ini", "[Achievements]\nSOV_KEY=1785652344\n", "SOV_KEY"},
+        {"SOVEREIGN", "achievements.ini", "[INI_KEY]\nUnlocked=1785652344\n", "INI_KEY"},
+        {"ALI213", "Achievements.Bin", "[Achievement_Unlocked]\nHaveAchieved=1\nHaveAchievedTime=1785652344\n", "Achievement_Unlocked"},
+        {"ALI213", "custom.Bin", "[Achievement_Unlocked]\nHaveAchieved=1\nHaveAchievedTime=1785652344\n", "Achievement_Unlocked", true}
     };
 
-    const fs::path root = "/tmp/lymalink_sovereign_custom_watcher";
+    const fs::path root = "/tmp/lymalink_custom_watcher";
     fs::remove_all(root);
     for (const auto& file : files)
     {
         for (const bool directFile : {false, true})
         {
+            if (file.directFileOnly && !directFile)
+            {
+                continue;
+            }
             const fs::path caseRoot = root / file.fileName / (directFile ? "direct" : "folder");
             const fs::path selectedDir = caseRoot / "selected";
             const fs::path stagingDir = caseRoot / "staging";
@@ -54,7 +62,7 @@ TEST_CASE("sovereignWatcher_tracksCustomFolderAndDirectFile", "[sovereign][watch
 
             AchievementHandler handler;
             handler.Init();
-            handler.AddTarget(1, selectedDir.string(), "SOVEREIGN", directFile ? file.fileName : "");
+            handler.AddTarget(1, selectedDir.string(), file.emulatorType, directFile ? file.fileName : "");
             handler.Start();
             fs::rename(stagingDir / file.fileName, selectedDir / file.fileName);
 
@@ -74,17 +82,18 @@ TEST_CASE("sovereignWatcher_tracksCustomFolderAndDirectFile", "[sovereign][watch
             CHECK(detected);
 
             bool found = false;
-            const auto scanned = handler.ReadAchievementFileOnce(1, selectedDir.string(), "SOVEREIGN", file.fileName, &found);
+            const auto scanned = handler.ReadAchievementFileOnce(1, selectedDir.string(), file.emulatorType, file.fileName, &found);
             CHECK(found);
             REQUIRE(scanned.size() == 1);
             CHECK(scanned[0].key == file.key);
+            CHECK(scanned[0].unlockTime == 1785652344);
 
             handler.Stop();
             if (directFile)
             {
                 AchievementHandler existingFileHandler;
                 existingFileHandler.Init();
-                existingFileHandler.AddTarget(2, selectedDir.string(), "SOVEREIGN", file.fileName);
+                existingFileHandler.AddTarget(2, selectedDir.string(), file.emulatorType, file.fileName);
                 const auto initial = existingFileHandler.PollUnhandled(2);
                 REQUIRE(initial.size() == 1);
                 CHECK(initial[0].key == file.key);

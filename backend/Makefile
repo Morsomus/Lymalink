@@ -64,6 +64,7 @@ SOURCES := \
     src/tools/parsers/SSEParser.cpp \
     src/tools/parsers/TenokeParser.cpp \
     src/tools/parsers/SovereignParser.cpp \
+    src/tools/parsers/ALI213Parser.cpp \
     src/service/ai-assistant/AIAssistant.cpp \
     src/service/ai-assistant/components/AIAssistantWorker.cpp \
     src/service/ai-assistant/components/AIAssistantOverlay.cpp \
@@ -96,7 +97,8 @@ TEST_SOURCES := \
     src/tools/parsers/RLDParser.cpp \
     src/tools/parsers/SSEParser.cpp \
     src/tools/parsers/TenokeParser.cpp \
-    src/tools/parsers/SovereignParser.cpp
+    src/tools/parsers/SovereignParser.cpp \
+    src/tools/parsers/ALI213Parser.cpp
 
 .PHONY: all clean test
 

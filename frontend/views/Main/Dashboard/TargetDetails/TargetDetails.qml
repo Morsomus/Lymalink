@@ -122,6 +122,8 @@ Item {
             return "Tenoke"
         case "SOVEREIGN":
             return "SOVEREIGN"
+        case "ALI213":
+            return "ALI213"
         default:
             return "-"
         }

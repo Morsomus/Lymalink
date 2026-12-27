@@ -18,6 +18,7 @@
 #include "tools/parsers/SSEParser.h"
 #include "tools/parsers/TenokeParser.h"
 #include "tools/parsers/SovereignParser.h"
+#include "tools/parsers/ALI213Parser.h"
 
 #include <filesystem>
 #include <fstream>
@@ -25,6 +26,47 @@
 #include <vector>
 
 namespace fs = std::filesystem;
+
+/////////////////////////////////////////////////////////////////////
+
+TEST_CASE("ali213Parser_readsAchievementStatesAndTimestamps", "[ali213]")
+{
+    const fs::path root = "/tmp/lymalink_ali213_parser";
+    fs::remove_all(root);
+    fs::create_directories(root);
+    const fs::path filePath = root / "Achievements.Bin";
+    {
+        std::ofstream file(filePath, std::ios::binary);
+        file << "\xEF\xBB\xBF[Achievement_Unlocked]\r\n"
+             << "HaveAchieved=1\r\nHaveAchievedTime=1785652344\r\nHaveHaveAchievedTime=1785652343\r\n"
+             << "[Stats]\r\nCount=5\r\n"
+             << "[Achievement_Invalid]\r\nHaveAchieved=invalid\r\n"
+             << "[Achievement_AlternateTime]\r\nHaveAchieved=1\r\nHaveHaveAchievedTime=1785652345\r\n"
+             << "[Achievement_Locked]\r\n HaveAchieved = 0 \r\n"
+             << "[Achievement_BadTime]\r\nHaveAchievedTime=123x\r\nHaveAchieved=1\r\n";
+    }
+
+    ALI213Parser parser;
+    CHECK(parser.GetFileName() == "Achievements.Bin");
+    const std::vector<AchievementData> parsed = parser.Parse(filePath.string());
+
+    REQUIRE(parsed.size() == 4);
+    CHECK(parsed[0].key == "Achievement_Unlocked");
+    CHECK(parsed[0].achieved);
+    CHECK(parsed[0].unlockTime == 1785652344);
+    CHECK(parsed[1].key == "Achievement_AlternateTime");
+    CHECK(parsed[1].achieved);
+    CHECK(parsed[1].unlockTime == 1785652345);
+    CHECK(parsed[2].key == "Achievement_Locked");
+    CHECK_FALSE(parsed[2].achieved);
+    CHECK(parsed[2].unlockTime == 0);
+    CHECK(parsed[3].key == "Achievement_BadTime");
+    CHECK(parsed[3].achieved);
+    CHECK(parsed[3].unlockTime == 0);
+    CHECK(parser.Parse((root / "missing.Bin").string()).empty());
+
+    fs::remove_all(root);
+}
 
 /////////////////////////////////////////////////////////////////////
 
