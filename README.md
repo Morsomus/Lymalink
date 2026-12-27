@@ -25,7 +25,7 @@
 - **Custom database location** - Store your database anywhere, including external or network drives, to keep your data accessible across multiple systems.
 - **Export & Import** - Move your achievement data between devices or back it up in JSON format.
 - **Steam achievement import** - Import and sync your personal Steam achievements to the dashboard.
-- **AI Assistant API [experimental]** - Optional AI Assistant API powered by a local or external AI service (Ollama, OpenAI), for voice controlled assistance and research with web search.
+- **AI Assistant API [experimental]** - Optional AI Assistant API used with a local or external AI service (Ollama, OpenAI), for voice controlled assistance and research with web search.
 
 ## Visual Showcase
 
