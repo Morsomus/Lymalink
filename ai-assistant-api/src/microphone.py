@@ -85,6 +85,12 @@ def record_pcm(preferred, stop, emit) -> bytearray:
 
 def record(config, request_id, emit, input_stream) -> bytes | None:
     """Record until stop, cancellation, stdin EOF, or the 60-second limit."""
+    if sys.platform == "win32":
+        # Windows native imports can block while another thread reads stdin.
+        # Load audio libraries before starting the blocking control reader.
+        import numpy
+        import soundcard
+
     stop = threading.Event()
     cancelled = threading.Event()
     control_errors = []
@@ -116,6 +122,7 @@ def record(config, request_id, emit, input_stream) -> bytes | None:
     if control_errors:
         raise control_errors[0]
     if cancelled.is_set() or len(pcm) < 3200:
+        logging.getLogger("lymalink.ai-assistant").debug("Recording discarded: cancelled=%s bytes=%s", cancelled.is_set(), len(pcm))
         return None
     if not any(pcm):
         raise RuntimeError("No audio signal captured. Check microphone selection, mute state and audio routing.")

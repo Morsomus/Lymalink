@@ -585,6 +585,7 @@ void AIAssistantOverlay::ApplyTheme(bool charcoal)
 {
     m_charcoal = charcoal;
     findChild<QWidget *>(QStringLiteral("AIAssistantContainer"))->setStyleSheet(QString(
+        "QWidget { font-family: 'Inter'; }"
         "QWidget#AIAssistantContainer { background-color: %1; border: 1px solid %2; border-radius: 8px; }"
         "QLabel { color: #f2f3f5; font-size: 14px; font-weight: 600; }"
         "QTextBrowser { color: #e0e3e9; background: transparent; border: none; padding-right: 8px; font-size: 14px; selection-background-color: %5; }"

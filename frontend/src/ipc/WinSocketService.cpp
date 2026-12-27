@@ -596,7 +596,10 @@ void WinSocketService::SetLastError(const QString &error)
     }
 
     // Avoid duplicate error notifications for same message
-    qDebug() << "WinSocketService::SetLastError:" << error;
+    if (!error.isEmpty())
+    {
+        qWarning() << "WinSocketService::SetLastError:" << error;
+    }
     m_lastError = error;
     emit signalLastErrorChanged();
 }

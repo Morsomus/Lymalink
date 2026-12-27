@@ -116,7 +116,7 @@ def main() -> int:
                 if key:
                     data["error"] = data["error"].replace(key, "[redacted]")
         if event == "error":
-            logger.error("Request %s: %s", request_id, data["error"])
+            logger.error("Request %s: %s", request_id, data["error"], exc_info=True)
         elif event == "status":
             logger.debug("Request %s: %s", request_id, fields["status"])
         elif event == "transcript":
@@ -236,7 +236,7 @@ def main() -> int:
         return 0
 
     except Exception as error:
-        emit("error", error=str(error))
+        emit("error", error=str(error) or type(error).__name__)
         return 1
     finally:
         logger.debug("Request %s duration=%.3fs", request_id, time.monotonic() - started)

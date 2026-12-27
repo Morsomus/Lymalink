@@ -26,6 +26,8 @@ BUILD_ROOT = SOURCE / "build"
 EXCLUDED_PACKAGES = {"regex", "dateparser", "htmldate"}
 TRAFILATURA_ORIGINAL_SHA256 = "004fc61c2995f7b9eebe16d3038ae6dc640e2521138fe1f819da5a57094efebc"
 TRAFILATURA_PATCHED_SHA256 = "9a578437e621f25c2edd75c563e93185a78bebc702a2d307f6fa489d097cbc48"
+SOUNDCARD_ORIGINAL_SHA256 = "5ab62ea6bd3d3d2ae495241e5e7b9de5cdbd9076d4809ebbadb1ea03f463dde6"
+SOUNDCARD_PATCHED_SHA256 = "2ec02a34ea392446676bd4f97ebf498c0e58e280edf06f0d71a593817cf0a147"
 
 #####################################################################
 
@@ -52,6 +54,46 @@ def prepare_dependencies(environment: Path) -> None:
     )
     if hashlib.sha256(patched).hexdigest() != TRAFILATURA_PATCHED_SHA256:
         raise RuntimeError("Trafilatura patch does not match the reviewed result.")
+    path.write_bytes(patched)
+
+#####################################################################
+
+def prepare_windows_audio(environment: Path) -> None:
+    metadata = next(environment.rglob("soundcard-0.4.6.dist-info"))
+    path = metadata.parent / "soundcard" / "mediafoundation.py"
+    original = path.read_bytes()
+    digest = hashlib.sha256(original).hexdigest()
+    if digest == SOUNDCARD_PATCHED_SHA256:
+        return
+    if digest != SOUNDCARD_ORIGINAL_SHA256:
+        raise RuntimeError("SoundCard mediafoundation.py differs from the reviewed 0.4.6 source.")
+
+    # Keep upstream's extensible-format checks and accept plain PCM/float headers
+    # Plain WAVEFORMATEX buffers have no Samples or SubFormat fields to write
+    start = original.index(b"        # It's a WAVEFORMATEXTENSIBLE")
+    end = original.index(b"        channels = len(set(self.channelmap))", start)
+    checks = original[start:end]
+    patched = original.replace(checks,
+        b"        # Modified by Lymalink: support plain WASAPI PCM/float mix formats.\n"
+        b"        format_tag = ppMixFormat[0][0].Format.wFormatTag\n"
+        b"        if format_tag == 0xFFFE:\n"
+        + b"".join(b"    " + line if line.strip() else line
+                   for line in checks.splitlines(keepends=True))
+        + b"        elif format_tag in (1, 3):\n"
+        b"            # Request float32 through WASAPI's existing conversion flags.\n"
+        b"            ppMixFormat[0][0].Format.wFormatTag = 3\n"
+        b"            ppMixFormat[0][0].Format.cbSize = 0\n"
+        b"        else:\n"
+        b"            _ole32.CoTaskMemFree(ppMixFormat[0])\n"
+        b"            raise RuntimeError(f'Unsupported WASAPI mix format: tag=0x{format_tag:04x}')\n\n", 1,
+    )
+    patched = patched.replace(
+        b"        ppMixFormat[0][0].Samples=dict(wValidBitsPerSample=32)\n",
+        b"        if format_tag == 0xFFFE:\n"
+        b"            ppMixFormat[0][0].Samples=dict(wValidBitsPerSample=32)\n", 1,
+    )
+    if hashlib.sha256(patched).hexdigest() != SOUNDCARD_PATCHED_SHA256:
+        raise RuntimeError(f"SoundCard patch does not match the reviewed result: {hashlib.sha256(patched).hexdigest()}")
     path.write_bytes(patched)
 
 #####################################################################
@@ -94,6 +136,8 @@ def build(mode) -> Path:
         venv.EnvBuilder(with_pip=True).create(environment)
         subprocess.run([str(python), "-m", "pip", "install", "-r", str(requirements)], check=True)
     prepare_dependencies(environment)
+    if os.name == "nt":
+        prepare_windows_audio(environment)
     stamp.write_text(signature)
 
     # Build the private runtime

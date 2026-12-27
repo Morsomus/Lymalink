@@ -133,6 +133,7 @@ void WinSocketServer::HandleReadyRead(QLocalSocket* socket)
         const QJsonDocument document = QJsonDocument::fromJson(socket->readLine().trimmed());
         if (!document.isObject())
         {
+            LOG_BE(Urgency::Warning, "Invalid JSON request.");
             Send(socket, {{"type", "response"}, {"ok", false}, {"error", "Invalid JSON request."}});
             continue;
         }
@@ -188,11 +189,6 @@ void WinSocketServer::HandleRequest(QLocalSocket* socket, const QJsonObject& req
     {
         onShutdown();
     }
-    else if (method != "Ping")
-    {
-        response.insert("ok", false);
-        response.insert("error", "Unknown or unavailable method.");
-    }
     else if (method == "RequestAIAssistantInputState" && onRequestAIAssistantInputState)
     {
         onRequestAIAssistantInputState();
@@ -200,6 +196,13 @@ void WinSocketServer::HandleRequest(QLocalSocket* socket, const QJsonObject& req
     else if (method == "SetAIAssistantShortcutCapture" && onSetAIAssistantShortcutCapture)
     {
         onSetAIAssistantShortcutCapture(request.value("capture").toBool());
+    }
+    else
+    {
+        const QString error = QStringLiteral("Unknown or unavailable method: %1.").arg(method);
+        LOG_BE(Urgency::Warning, "Request id=%lld failed: %s", static_cast<long long>(id.toInteger()), error.toUtf8().constData());
+        response.insert("ok", false);
+        response.insert("error", error);
     }
 
     Send(socket, response);

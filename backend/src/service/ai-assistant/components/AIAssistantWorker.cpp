@@ -288,7 +288,7 @@ void AIAssistantWorker::EstablishConnections(QProcess* process, bool microphoneD
             return;
         }
 
-        LOG_BE(Urgency::Debug, "AI Assistant started: requestId=%llu", static_cast<unsigned long long>(m_requestId));
+        LOG_BE(Urgency::Debug, "AI Assistant started: requestId=%llu helper=%s", static_cast<unsigned long long>(m_requestId), process->program().toUtf8().constData());
         if (process->write(data) != data.size())
         {
             Fail(tr("Could not send request to AI Assistant: %1").arg(process->errorString()));
@@ -397,6 +397,7 @@ void AIAssistantWorker::HandleEvent(const QJsonObject& event)
     }
     else if (type == "skipped")
     {
+        LOG_BE(Urgency::Debug, "AI Assistant recording skipped: requestId=%llu", static_cast<unsigned long long>(m_requestId));
         m_busy = false;
         m_recordingTimeout.stop();
         emit signalSkipped(m_requestId);
