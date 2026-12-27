@@ -6,7 +6,7 @@
 - Can be configured to run in the background without the user interface.
 - Import your official Steam achievements.
 
-> The **v0.11.0-beta** release is available for **Linux** and **Windows**. See [Installation - Linux](#installation---linux) or [Installation - Windows](#installation---windows) to get started and consult the [Linux](frontend/res/docs/help/user-guide-0.11.0-beta-linux.md) or [Windows](frontend/res/docs/help/user-guide-0.11.0-beta-win.md) user guide for configuration, usage instructions, and FAQ.
+> The **v0.12.0-beta** release is available for **Linux** and **Windows**. See [Installation - Linux](#installation---linux) or [Installation - Windows](#installation---windows) to get started and consult the [Linux](frontend/res/docs/help/user-guide-0.11.0-beta-linux.md) or [Windows](frontend/res/docs/help/user-guide-0.11.0-beta-win.md) user guide for configuration, usage instructions, and FAQ.
 
 > **Note:** Lymalink is currently under active development. If you encounter any bugs or unexpected behavior, your feedback is highly appreciated, please report them by opening an issue on [Issues](https://github.com/Morsomus/Lymalink/issues).
 
@@ -109,7 +109,7 @@ chmod +x lymalink-installer-*.run
 ### Option 2: Building from Source
 
 ```bash
-git clone --depth 1 --branch v0.11.0-beta https://github.com/Morsomus/Lymalink.git
+git clone --depth 1 --branch v0.12.0-beta https://github.com/Morsomus/Lymalink.git
 cd Lymalink
 ```
 
@@ -122,7 +122,7 @@ Install the required dependencies for your specific Linux distribution (the docu
 
 ```bash
 installer/linux/build.sh
-./installer/linux/build/lymalink-installer-0.11.0-*-x86_64.run
+./installer/linux/build/lymalink-installer-0.12.0-*-x86_64.run
 ```
 
 ## Installation - Windows
@@ -140,7 +140,7 @@ Download the latest `lymalink-installer-<VERSION>-win-x64.exe` from the [Release
 ### Option 2: Building from Source
 
 ```powershell
-git clone --depth 1 --branch v0.11.0-beta https://github.com/Morsomus/Lymalink.git
+git clone --depth 1 --branch v0.12.0-beta https://github.com/Morsomus/Lymalink.git
 cd Lymalink
 ```
 
@@ -154,13 +154,13 @@ Install the Windows dependencies documented for each component:
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\installer\windows\build.ps1
-.\installer\windows\build\lymalink-installer-0.11.0-win-x64.exe
+.\installer\windows\build\lymalink-installer-0.12.0-win-x64.exe
 ```
 
 
 ## Project Status
 
-Current release: **v0.11.0-beta** for Linux and Windows.
+Current release: **v0.12.0-beta** for Linux and Windows.
 
 ### Linux
 
