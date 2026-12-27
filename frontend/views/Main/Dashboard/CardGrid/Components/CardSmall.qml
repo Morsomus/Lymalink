@@ -47,7 +47,11 @@ Rectangle {
     // Internals _____________________________________________
     readonly property real edgeProgressFrameCompletion: p_achievementTotal > 0 ? p_achievementCount / p_achievementTotal : 0.0
     readonly property bool targetTypeBadgeAllowed: p_targetType === "Custom" || p_targetType === "Steam"
-    readonly property real effectiveDevicePixelRatio: OS_WIN || !Window.window ? Screen.devicePixelRatio : Window.window.devicePixelRatio
+    readonly property real effectiveDevicePixelRatio:
+        OS_WIN || !Window.window
+        || typeof Window.window.devicePixelRatio !== "number"
+            ? Screen.devicePixelRatio
+            : Window.window.devicePixelRatio
     readonly property bool useFractionalSourceSize: effectiveDevicePixelRatio > 1.0
     readonly property bool useScaledCover: effectiveDevicePixelRatio > 1.0 && Math.abs(effectiveDevicePixelRatio - 2.0) > 0.01
 

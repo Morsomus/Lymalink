@@ -46,7 +46,11 @@ Item {
     // Internals _____________________________________________
     readonly property bool mediumCoverEnabled: ctxSettings.targetDetailsCoverSize === "medium"
     readonly property bool largeCoverEnabled: ctxSettings.targetDetailsCoverSize === "large"
-    readonly property real effectiveDevicePixelRatio: OS_WIN || !Window.window ? Screen.devicePixelRatio : Window.window.devicePixelRatio
+    readonly property real effectiveDevicePixelRatio:
+        OS_WIN || !Window.window
+        || typeof Window.window.devicePixelRatio !== "number"
+            ? Screen.devicePixelRatio
+            : Window.window.devicePixelRatio
     readonly property bool useFractionalSourceSize: effectiveDevicePixelRatio > 1.0
     readonly property bool useScaledCover: effectiveDevicePixelRatio > 1.0 && Math.abs(effectiveDevicePixelRatio - 2.0) > 0.01
     readonly property string nativeCoverSource: largeCoverEnabled

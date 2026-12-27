@@ -88,6 +88,8 @@ FRONTEND_QT_PLUGIN_FILES=(
     tls/libqcertonlybackend.so
     tls/libqopensslbackend.so
     sqldrivers/libqsqlite.so
+    wayland-decoration-client/libbradient.so
+    wayland-graphics-integration-client/libqt-plugin-wayland-egl.so
     xcbglintegrations/libqxcb-egl-integration.so
     xcbglintegrations/libqxcb-glx-integration.so
 )
@@ -95,6 +97,8 @@ REQUIRED_FRONTEND_QT_PLUGIN_FILES=(
     platforms/libqwayland.so
     platforms/libqxcb.so
     sqldrivers/libqsqlite.so
+    wayland-decoration-client/libbradient.so
+    wayland-graphics-integration-client/libqt-plugin-wayland-egl.so
     xcbglintegrations/libqxcb-egl-integration.so
     xcbglintegrations/libqxcb-glx-integration.so
 )

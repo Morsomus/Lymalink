@@ -43,7 +43,11 @@ Rectangle {
     readonly property int progressDelay: Math.max(0, Math.min(p_delegateIndex * 40, 300))
     readonly property int coverHeight: 120
     readonly property int coverWidth: Math.round(coverHeight * (2 / 3))
-    readonly property real effectiveDevicePixelRatio: OS_WIN || !Window.window ? Screen.devicePixelRatio : Window.window.devicePixelRatio
+    readonly property real effectiveDevicePixelRatio:
+        OS_WIN || !Window.window
+        || typeof Window.window.devicePixelRatio !== "number"
+            ? Screen.devicePixelRatio
+            : Window.window.devicePixelRatio
     readonly property bool useFractionalSourceSize: effectiveDevicePixelRatio > 1.0
     readonly property bool useScaledCover: effectiveDevicePixelRatio > 1.0 && Math.abs(effectiveDevicePixelRatio - 2.0) > 0.01
 
