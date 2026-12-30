@@ -177,7 +177,7 @@ If notification popups cause crashes or other issues, please open an issue.
 ##
 ## AI Assistant API (Experimental)
 
-Connects Lymalink to a local or external AI service for voice assistance, including answering questions and researching information online. Requires a configured AI service, a model and a separate speech transcription server.
+Connects Lymalink to a local or external AI service for voice control, with text and web search results. Requires a configured AI service, a model and a separate speech transcription server.
 
 ###
 ### Requirements
@@ -215,11 +215,11 @@ Invoke-WebRequest -Uri https://huggingface.co/ggerganov/whisper.cpp/resolve/main
 ###
 ### Use
 
-Configure **Push to Talk Key** in Settings. Hold the key, wait for **Listening**, then speak. Release to submit.
+Configure **Push to Talk Key** in Settings. Hold the key, wait for **Listening**, then speak. Release to submit. The AI service's text results appears in a popup.
 
 Closing the popup during processing cancels the request. Hovering pauses the visibility countdown. **Web search** is off by default.
 
-Enable **Track in Background** to continue using voice assistance after closing the Dashboard.
+Enable **Track in Background** to continue using voice control and receiving text results after closing the Dashboard.
 
 ###
 
@@ -275,7 +275,7 @@ This can happen as a false positive with programs that provide in-game overlays 
 ###
 ### Can I use Lymalink without the Dashboard?
 Yes. In Settings, you can allow the background service to run independently by enabling 'Track in Background'. The Dashboard is entirely optional once tracking has been configured.
-AI Assistant API voice assistance also remains available while the background service is running and the configured AI and transcription services are reachable.
+AI Assistant API voice control and text results also remain available while the background service is running and the configured AI and transcription services are reachable.
 
 ###
 ### Lymalink was not active during gameplay, and I may have missed an achievement!

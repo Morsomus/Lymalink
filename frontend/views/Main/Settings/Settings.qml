@@ -1450,7 +1450,7 @@ Item {
                             Layout.fillWidth: true
 
                             text: qsTr(
-                                    qsTr("Connect to local or external AI and speech transcription services for voice controlled AI assistance and web research.\n") +
+                                    qsTr("Connect to local or external AI and speech transcription services for voice controlled AI assistance and web search.\n") +
                                     qsTr("Configure each service's API protocol, address, model and authentication as required.\n") +
                                     qsTr("Currently works on the desktop and over windowed applications.")
                                 )

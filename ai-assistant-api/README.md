@@ -1,6 +1,6 @@
 # AI Assistant API
 
-Build and configuration information for the AI Assistant API module on Linux and Windows. Connects Lymalink to local or external AI and transcription services for voice assistance and web research.
+Build and configuration information for the AI Assistant API module on Linux and Windows. Connects Lymalink to local or external AI and transcription services for voice control and web search, with text results from your configured AI service.
 
 ## Requirements
 
@@ -144,6 +144,7 @@ Save encrypted keys through Settings rather than writing plaintext credentials t
 1. Deploy the module and backend, then make the AI and transcription services reachable.
 2. Configure **Push to Talk Key**, microphone and languages in Settings.
 3. Hold the configured key, wait for **Listening**, then speak. Release to submit.
+4. Read the AI service's text answer in the response window.
 
 ### Request Handling
 

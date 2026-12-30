@@ -25,7 +25,7 @@
 - **Custom database location** - Store your database anywhere, including external or network drives, to keep your data accessible across multiple systems.
 - **Export & Import** - Move your achievement data between devices or back it up in JSON format.
 - **Steam achievement import** - Import and sync your personal Steam achievements to the dashboard.
-- **AI Assistant API [experimental]** - Optional AI Assistant API used with a local or external AI service (Ollama, OpenAI), for voice controlled assistance and research with web search.
+- **AI Assistant API [experimental]** - Optional voice-controlled integration with a local or external AI service (Ollama, OpenAI), with text responses and web search support.
 
 ## Visual Showcase
 
@@ -282,7 +282,7 @@ For Linux overlay setup, Flatpak SDK setup, and direct `make` usage, and for Win
 
 ### AI Assistant API [experimental]
 
-The voice controlled AI Assistant API module connects to your AI service. Enable it through **Settings → AI Assistant API**, after configuring your service and required transcription server.
+The AI Assistant API module connects to your AI service so you can control it by voice and receive text answers. Enable it through **Settings → AI Assistant API**, after configuring your service and required transcription server.
 
 ```bash
 ai-assistant-api/build.sh/ps1 clean
