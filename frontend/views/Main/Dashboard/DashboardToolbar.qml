@@ -51,6 +51,7 @@ Item {
     signal sortOrderSelected(bool descending)
     signal filtersSelected(var filters)
     signal searchTextChanged(string text)
+    signal targetDetailsSearchChanged(string text)
     signal targetDetailsSortSelected(string sort)
     signal targetDetailsSortOrderSelected(bool descending)
     signal targetDetailsFiltersSelected(var filters)
@@ -94,6 +95,14 @@ Item {
                 ? id_targetDetailsToolbar.implicitHeight
                 : id_toolbar.implicitHeight
 
+    onP_targetDetailsVisibleChanged: {
+        if (!p_targetDetailsVisible) {
+            id_root.clearTargetDetailsSearch()
+        }
+    }
+    onP_appIdChanged: id_root.clearTargetDetailsSearch()
+    onP_targetTypeChanged: id_root.clearTargetDetailsSearch()
+
     Shortcut {
         sequence: "Esc"
         enabled: (id_root.activePanel !== ""
@@ -103,6 +112,7 @@ Item {
             && !id_targetSettingsPopup.opened
             && !id_dashboardSettingsPopup.opened
             && !id_root.p_returnLocked
+            && !id_detailsSearchInput.activeFocus
         onActivated: {
             if (id_root.activePanel !== "" || id_root.targetDetailsActivePanel !== "") {
                 id_root.closeOpenPanels()
@@ -115,7 +125,10 @@ Item {
 
     Shortcut {
         sequence: "Backspace"
-        enabled: (id_root.p_targetDetailsVisible || id_root.p_addTargetVisible) && !id_targetSettingsPopup.opened && !id_root.p_returnLocked
+        enabled: (id_root.p_targetDetailsVisible || id_root.p_addTargetVisible)
+            && !id_targetSettingsPopup.opened
+            && !id_root.p_returnLocked
+            && !id_detailsSearchInput.activeFocus
         onActivated: {
             id_root.returnClicked()
         }
@@ -135,7 +148,17 @@ Item {
             id_root.targetDetailsActiveFilters = ["all"]
             id_root.targetDetailsActiveFilter = "all"
             id_detailsOrderPill.isDescending = false
+            id_root.clearTargetDetailsSearch()
         }
+    }
+
+    function clearTargetDetailsSearch() {
+        if (!id_detailsSearchInput) {
+            return
+        }
+
+        id_detailsSearchInput.text = ""
+        id_detailsSearchInput.focus = false
     }
 
     function sortLabel(sort) {
@@ -506,18 +529,32 @@ Item {
                 border.width: 1
                 border.color: Themes.dashboardToolbar.colors.searchBorder
 
-                CustomTextField {
-                    anchors.fill: parent
-                    leftPadding: 12
-                    rightPadding: 12
-                    placeholderText: qsTr("Search...")
-                    color: Themes.dashboardToolbar.colors.searchText
-                    font.pixelSize: Themes.dashboardToolbar.fontSizes.searchInput
-                    background: Item {}
-                    onTextChanged: id_root.statisticsSearchChanged(text)
-                    Keys.onEscapePressed: {
-                        text = ""
-                        focus = false
+                RowLayout {
+                    anchors {
+                        fill: parent
+                        leftMargin: 10
+                        rightMargin: 10
+                    }
+                    spacing: 6
+
+                    Text {
+                        text: "⌕"
+                        color: Themes.dashboardToolbar.colors.searchIcon
+                        font.pixelSize: Themes.dashboardToolbar.fontSizes.searchIcon
+                    }
+
+                    CustomTextField {
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Search...")
+                        color: Themes.dashboardToolbar.colors.searchText
+                        font.pixelSize: Themes.dashboardToolbar.fontSizes.searchInput
+                        verticalAlignment: TextInput.AlignVCenter
+                        background: Item {}
+                        onTextChanged: id_root.statisticsSearchChanged(text)
+                        Keys.onEscapePressed: {
+                            text = ""
+                            focus = false
+                        }
                     }
                 }
             }
@@ -1131,11 +1168,12 @@ Item {
             Item {
                 id: id_detailsToolbarColumn
 
-                readonly property real naturalWidth: id_detailsFilterPill.implicitWidth
+                readonly property real naturalWidth: id_detailsSearchBar.implicitWidth
+                    + id_detailsFilterPill.implicitWidth
                     + id_detailsSortPill.implicitWidth
                     + id_detailsHiddenPill.implicitWidth
                     + id_detailsOrderPill.implicitWidth
-                    + id_detailsToolbarFlow.spacing * 3
+                    + id_detailsToolbarFlow.spacing * 4
 
                 implicitWidth: naturalWidth
                 implicitHeight: id_detailsToolbarFlow.implicitHeight
@@ -1147,6 +1185,49 @@ Item {
 
                     width: parent.width
                     spacing: 12
+
+                    // Search bar
+                    Rectangle {
+                        id: id_detailsSearchBar
+
+                        implicitWidth: 200
+                        implicitHeight: 32
+                        radius: 16
+                        color: Themes.dashboardToolbar.colors.searchBackground
+                        border.width: 1
+                        border.color: Themes.dashboardToolbar.colors.searchBorder
+
+                        RowLayout {
+                            anchors {
+                                fill: parent
+                                leftMargin: 10
+                                rightMargin: 10
+                            }
+                            spacing: 6
+
+                            Text {
+                                text: "⌕"
+                                color: Themes.dashboardToolbar.colors.searchIcon
+                                font.pixelSize: Themes.dashboardToolbar.fontSizes.searchIcon
+                            }
+
+                            CustomTextField {
+                                id: id_detailsSearchInput
+
+                                Layout.fillWidth: true
+                                placeholderText: qsTr("Search...")
+                                color: Themes.dashboardToolbar.colors.searchText
+                                font.pixelSize: Themes.dashboardToolbar.fontSizes.searchInput
+                                verticalAlignment: TextInput.AlignVCenter
+                                background: Item {}
+                                onTextChanged: id_root.targetDetailsSearchChanged(text)
+                                Keys.onEscapePressed: {
+                                    text = ""
+                                    focus = false
+                                }
+                            }
+                        }
+                    }
 
                     // Filter pill
                     C_SortFilterPill {

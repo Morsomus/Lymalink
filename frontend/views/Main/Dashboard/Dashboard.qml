@@ -37,6 +37,7 @@ Item {
     property var activeFilters: ctxSettings.dashboardToolbarFilters.length > 0 ? ctxSettings.dashboardToolbarFilters : ["none"]
     property string activeSearch: ""
     property var targetDetailsAchievements: []
+    property string targetDetailsActiveSearch: ""
     property string targetDetailsActiveSort: "unlockDate"
     property bool targetDetailsSortDescending: false
     property var targetDetailsActiveFilters: ["all"]
@@ -142,6 +143,7 @@ Item {
             id_root.targetDetailsActiveSort = "unlockDate"
             id_root.targetDetailsSortDescending = false
             id_root.targetDetailsActiveFilters = ["all"]
+            id_root.targetDetailsActiveSearch = ""
             id_root.refreshTargets()
             id_root.refreshTargetDetailsAchievements()
         }
@@ -430,18 +432,50 @@ Item {
 
     function filterTargetDetailsAchievements(achievements) {
         const filters = id_root.targetDetailsActiveFilters
-        if (filters.indexOf("all") !== -1) {
-            return achievements
-        }
+        const searchTerms = id_root.targetDetailsActiveSearch
+            .trim()
+            .toLocaleLowerCase()
+            .split(/\s+/)
+            .filter(function(term) { return term.length > 0 })
 
         return achievements.filter(function(achievement) {
-            for (let i = 0; i < filters.length; ++i) {
-                if (id_root.matchesTargetDetailsFilter(achievement, filters[i])) {
-                    return true
+            if (filters.indexOf("all") === -1) {
+                let filterMatched = false
+                for (let i = 0; i < filters.length; ++i) {
+                    if (id_root.matchesTargetDetailsFilter(achievement, filters[i])) {
+                        filterMatched = true
+                        break
+                    }
+                }
+
+                if (!filterMatched) {
+                    return false
                 }
             }
-            return false
+
+            return id_root.matchesTargetDetailsSearch(achievement, searchTerms)
         })
+    }
+
+    function matchesTargetDetailsSearch(achievement, searchTerms) {
+        if (searchTerms.length === 0) {
+            return true
+        }
+
+        const searchableText = [
+            achievement.achievementName,
+            achievement.achievementDescription
+        ].map(function(value) {
+            return (value ?? "").toString().toLocaleLowerCase()
+        }).join(" ")
+
+        for (let i = 0; i < searchTerms.length; ++i) {
+            if (searchableText.indexOf(searchTerms[i]) === -1) {
+                return false
+            }
+        }
+
+        return true
     }
 
     function targetDetailsSectionRank(sectionKey) {
@@ -563,6 +597,7 @@ Item {
         const details = ctxLymalink.FetchTargetDetails(appId, targetType)
 
         id_root.targetDetailsAchievements = details.achievements ?? []
+        id_root.targetDetailsActiveSearch = ""
         id_root.refreshTargetDetailsAchievements()
 
         id_root.pendingTargetDetails = details
@@ -1024,6 +1059,11 @@ Item {
             onSearchTextChanged: function(text) {
                 id_root.activeSearch = text
                 id_searchRefreshTimer.restart()
+            }
+
+            onTargetDetailsSearchChanged: function(text) {
+                id_root.targetDetailsActiveSearch = text
+                id_root.refreshTargetDetailsAchievements()
             }
 
             onTargetDetailsSortSelected: function(sort) {
