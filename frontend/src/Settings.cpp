@@ -292,6 +292,7 @@ bool Settings::LoadConfig()
     m_statisticsToolbarSort = m_settings.value("ToolbarSort", m_statisticsToolbarSort).toString();
     m_statisticsToolbarSortDescending = m_settings.value("ToolbarSortDescending", m_statisticsToolbarSortDescending).toBool();
     m_statisticsActiveTab = m_settings.value("ActiveTab", m_statisticsActiveTab).toInt();
+    m_statisticsIncludeHidden = m_settings.value("IncludeHidden", m_statisticsIncludeHidden).toBool();
     m_settings.endGroup();
 
     m_settings.beginGroup(GROUP_DATABASE);
@@ -644,6 +645,14 @@ bool Settings::SaveValue(Key key, const QVariant &value, bool emitSignal)
             group = GROUP_STATISTICS;
             settingsKey = "ActiveTab";
             settingsValue = m_statisticsActiveTab;
+            break;
+        }
+        case StatisticsIncludeHidden:
+        {
+            m_statisticsIncludeHidden = value.toBool();
+            group = GROUP_STATISTICS;
+            settingsKey = "IncludeHidden";
+            settingsValue = m_statisticsIncludeHidden;
             break;
         }
         case TargetDetailsCoverSize:
@@ -1075,6 +1084,7 @@ void Settings::SetDefaults()
     m_statisticsToolbarSort = "title";
     m_statisticsToolbarSortDescending = false;
     m_statisticsActiveTab = 0;
+    m_statisticsIncludeHidden = true;
     m_targetDetailsCoverSize = "default";
     m_targetDetailsExpandableInfoPanel = false;
     m_targetDetailsAlwaysExpandedInfoPanel = false;
@@ -1375,6 +1385,7 @@ void Settings::SavePlainValues()
     m_settings.setValue("ToolbarSort", m_statisticsToolbarSort);
     m_settings.setValue("ToolbarSortDescending", m_statisticsToolbarSortDescending);
     m_settings.setValue("ActiveTab", m_statisticsActiveTab);
+    m_settings.setValue("IncludeHidden", m_statisticsIncludeHidden);
     m_settings.endGroup();
 
     m_settings.beginGroup(GROUP_DATABASE);

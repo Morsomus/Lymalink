@@ -80,8 +80,12 @@ QVariantMap StatisticsHandler::Read(const QString &databasePath) const
 
     if (error.isEmpty() && databaseManager.commitTransaction(connectionName))
     {
-        payload["emulators"] = BuildSource(emulatorGames, emulatorAchievements);
-        payload["steamImports"] = BuildSource(steamGames, steamAchievements);
+        payload["emulators"] = BuildSource(emulatorGames, emulatorAchievements, true);
+        payload["steamImports"] = BuildSource(steamGames, steamAchievements, true);
+        payload["visibleOnly"] = QVariantMap{
+            {"emulators", BuildSource(emulatorGames, emulatorAchievements, false)},
+            {"steamImports", BuildSource(steamGames, steamAchievements, false)}
+        };
         payload["success"] = true;
     }
     else
@@ -292,7 +296,7 @@ bool StatisticsHandler::HighlightTieLess(const QVariant &left, const QVariant &r
 
 /////////////////////////////////////////////////////////////////////
 
-QVariantMap StatisticsHandler::BuildSource(const QVariantList &gameRows, const QVariantList &achievementRows) const
+QVariantMap StatisticsHandler::BuildSource(const QVariantList &gameRows, const QVariantList &achievementRows, bool includeHidden) const
 {
     QMap<int, QVariantList> achievementsByGame;
     for (const QVariant &value : achievementRows)
@@ -316,6 +320,10 @@ QVariantMap StatisticsHandler::BuildSource(const QVariantList &gameRows, const Q
         const int appId = row.value("id").toInt();
         const QString title = row.value("game_name").toString();
         const bool hidden = row.value("target_hidden").toBool();
+        if (hidden && !includeHidden)
+        {
+            continue;
+        }
         const QVariantList achievements = achievementsByGame.value(appId);
         int unlocked = 0;
         qint64 latestUnlock = 0;

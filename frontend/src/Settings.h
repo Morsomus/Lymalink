@@ -61,6 +61,7 @@ class Settings : public QObject
     Q_PROPERTY(QString statisticsToolbarSort READ GetStatisticsToolbarSort NOTIFY signalConfigChanged)
     Q_PROPERTY(bool statisticsToolbarSortDescending READ GetStatisticsToolbarSortDescending NOTIFY signalConfigChanged)
     Q_PROPERTY(int statisticsActiveTab READ GetStatisticsActiveTab NOTIFY signalConfigChanged)
+    Q_PROPERTY(bool statisticsIncludeHidden READ GetStatisticsIncludeHidden NOTIFY signalConfigChanged)
     Q_PROPERTY(QString targetDetailsCoverSize READ GetTargetDetailsCoverSize NOTIFY signalConfigChanged)
     Q_PROPERTY(bool targetDetailsExpandableInfoPanel READ GetTargetDetailsExpandableInfoPanel NOTIFY signalConfigChanged)
     Q_PROPERTY(bool targetDetailsAlwaysExpandedInfoPanel READ GetTargetDetailsAlwaysExpandedInfoPanel NOTIFY signalConfigChanged)
@@ -139,6 +140,7 @@ public:
         StatisticsToolbarSort,
         StatisticsToolbarSortDescending,
         StatisticsActiveTab,
+        StatisticsIncludeHidden,
         TargetDetailsCoverSize,
         TargetDetailsExpandableInfoPanel,
         TargetDetailsAlwaysExpandedInfoPanel,
@@ -237,6 +239,7 @@ public:
     inline QString GetStatisticsToolbarSort() const { return m_statisticsToolbarSort; }
     inline bool GetStatisticsToolbarSortDescending() const { return m_statisticsToolbarSortDescending; }
     inline int GetStatisticsActiveTab() const { return m_statisticsActiveTab; }
+    inline bool GetStatisticsIncludeHidden() const { return m_statisticsIncludeHidden; }
     inline QString GetTargetDetailsCoverSize() const { return m_targetDetailsCoverSize; }
     inline bool GetTargetDetailsExpandableInfoPanel() const { return m_targetDetailsExpandableInfoPanel; }
     inline bool GetTargetDetailsAlwaysExpandedInfoPanel() const { return m_targetDetailsAlwaysExpandedInfoPanel; }
@@ -323,6 +326,7 @@ private:
     QString m_statisticsToolbarSort;
     bool m_statisticsToolbarSortDescending;
     int m_statisticsActiveTab;
+    bool m_statisticsIncludeHidden;
     QString m_targetDetailsCoverSize;
     bool m_targetDetailsExpandableInfoPanel;
     bool m_targetDetailsAlwaysExpandedInfoPanel;

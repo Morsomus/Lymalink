@@ -28,7 +28,8 @@ Item {
     property string activeSort: ctxSettings.statisticsToolbarSort
     property bool sortDescending: ctxSettings.statisticsToolbarSortDescending
     readonly property bool steam: activeTab === 1
-    readonly property var source: snapshot[steam ? "steamImports" : "emulators"] || ({})
+    readonly property var selectedSnapshot: ctxSettings.statisticsIncludeHidden ? snapshot : (snapshot.visibleOnly || ({}))
+    readonly property var source: selectedSnapshot[steam ? "steamImports" : "emulators"] || ({})
     readonly property var summary: source.summary || ({})
     readonly property int completionGameCount: summary.gamesWithAchievements || 0
     readonly property var games: source.games || []
@@ -335,7 +336,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 40
         anchors.topMargin: 48
-        spacing: 16
+        spacing: 20
 
         DashboardToolbar {
             id: id_toolbar
@@ -361,15 +362,37 @@ Item {
             onRefreshClicked: id_root.refresh()
         }
 
-        CustomTabSelector {
-            Layout.preferredWidth: Math.min(320, parent.width)
-            p_firstText: qsTr("Emulators")
-            p_secondText: qsTr("Steam Imports")
-            p_currentIndex: id_root.activeTab
-            p_accentColor: id_root.accentColor
-            onActivated: function(index) {
-                id_root.activeTab = index
-                ctxSettings.SaveValue(Settings.StatisticsActiveTab, index)
+        Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: Themes.dashboard.colors.divider
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 16
+
+            CustomTabSelector {
+                Layout.preferredWidth: 320
+                Layout.maximumWidth: 320
+                p_firstText: qsTr("Emulators")
+                p_secondText: qsTr("Steam Imports")
+                p_currentIndex: id_root.activeTab
+                p_accentColor: id_root.accentColor
+                onActivated: function(index) {
+                    id_root.activeTab = index
+                    ctxSettings.SaveValue(Settings.StatisticsActiveTab, index)
+                }
+            }
+
+            CustomSwitch {
+                text: qsTr("Exclude hidden targets")
+                checked: !ctxSettings.statisticsIncludeHidden
+                onToggled: ctxSettings.SaveValue(Settings.StatisticsIncludeHidden, !checked)
+            }
+
+            Item {
+                Layout.fillWidth: true
             }
         }
 
@@ -411,7 +434,7 @@ Item {
                         Layout.fillWidth: true
                         title: qsTr("Games")
                         value: String(id_root.completionGameCount)
-                        detail: !id_root.steam && id_root.summary.hiddenGameCount > 0
+                        detail: id_root.summary.hiddenGameCount > 0
                             ? qsTr("%1 total games (Includes hidden games)").arg(id_root.summary.gameCount || 0)
                             : qsTr("%1 total games").arg(id_root.summary.gameCount || 0)
                     }

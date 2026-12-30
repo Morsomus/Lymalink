@@ -27,5 +27,5 @@ public:
 private:
     bool TitleLess(const QVariant &left, const QVariant &right) const;
     bool HighlightTieLess(const QVariant &left, const QVariant &right) const;
-    QVariantMap BuildSource(const QVariantList &gameRows, const QVariantList &achievementRows) const;
+    QVariantMap BuildSource(const QVariantList &gameRows, const QVariantList &achievementRows, bool includeHidden) const;
 };
