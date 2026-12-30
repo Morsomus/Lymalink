@@ -921,6 +921,7 @@ Item {
         id: id_fixedHeader
 
         anchors.top: parent.top
+        anchors.topMargin: 48
         anchors.left: parent.left
         anchors.right: parent.right
         height: id_fixedHeaderLayout.implicitHeight
@@ -931,25 +932,21 @@ Item {
             anchors.left: parent.left
             anchors.leftMargin: 40
             anchors.right: parent.right
-            anchors.rightMargin: Math.max(60, parent.width - 40 - 920)
-
-            Item {
-                Layout.preferredHeight: 48
-            }
+            anchors.rightMargin: 40
+            spacing: 20
 
             Label {
                 Layout.fillWidth: true
                 text: qsTr("Settings")
-                font.pixelSize: Themes.settings.fontSizes.titleText
+                font.pixelSize: Themes.dashboardToolbar.fontSizes.title
                 font.bold: true
-                color: Themes.settings.colors.titleText
+                color: Themes.dashboardToolbar.colors.titleText
             }
 
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                Layout.topMargin: 8
-                color: Themes.settings.colors.divider
+                color: Themes.dashboard.colors.divider
             }
         }
     }
@@ -1320,6 +1317,25 @@ Item {
                         }
 
                         C_SettingRow {
+                            label: qsTr("Info panel style")
+                            tooltip: qsTr("Select how Target Details information is displayed")
+
+                            CustomComboBox {
+                                p_tooltipText: qsTr("Select how Target Details information is displayed")
+                                model: ["text", "panel", "expandable"]
+                                currentIndex: model.indexOf(ctxSettings.targetDetailsInfoPanelStyle)
+                                implicitWidth: 240
+                                p_textFromValue: function(value, index) {
+                                    if (value === "text") {
+                                        return qsTr("Text info panel")
+                                    }
+                                    return value === "expandable" ? qsTr("Expandable info panel") : qsTr("Info panel")
+                                }
+                                onActivated: (index) => ctxSettings.SaveValue(Settings.TargetDetailsInfoPanelStyle, model[index])
+                            }
+                        }
+
+                        C_SettingRow {
                             label: qsTr("Dynamic achievement rows")
                             tooltip: qsTr("Achievement rows resize automatically to use available window space")
                             CustomSwitch {
@@ -1332,40 +1348,6 @@ Item {
                                     p_text: qsTr("Achievement rows resize automatically to use available window space")
                                 }
                                 onToggled: ctxSettings.SaveValue(Settings.EnableDynamicAchievementRows, checked)
-                            }
-                        }
-
-                        C_SettingRow {
-                            label: qsTr("Expandable info panel")
-                            tooltip: qsTr("Collapse Target Details information")
-
-                            CustomSwitch {
-                                checked: ctxSettings.targetDetailsExpandableInfoPanel
-                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
-                                HoverHandler { id: id_expandableInfoPanelHover }
-                                CustomTooltip {
-                                    p_active: id_expandableInfoPanelHover.hovered
-                                    p_delay: 600
-                                    p_text: qsTr("Collapse Target Details information")
-                                }
-                                onToggled: ctxSettings.SaveValue(Settings.TargetDetailsExpandableInfoPanel, checked)
-                            }
-                        }
-
-                        C_SettingRow {
-                            label: qsTr("Always-expanded info panel")
-                            tooltip: qsTr("Keep Target Details information expanded")
-
-                            CustomSwitch {
-                                checked: ctxSettings.targetDetailsAlwaysExpandedInfoPanel
-                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
-                                HoverHandler { id: id_alwaysExpandedInfoPanelHover }
-                                CustomTooltip {
-                                    p_active: id_alwaysExpandedInfoPanelHover.hovered
-                                    p_delay: 600
-                                    p_text: qsTr("Keep Target Details information expanded")
-                                }
-                                onToggled: ctxSettings.SaveValue(Settings.TargetDetailsAlwaysExpandedInfoPanel, checked)
                             }
                         }
 

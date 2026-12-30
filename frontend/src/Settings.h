@@ -63,8 +63,7 @@ class Settings : public QObject
     Q_PROPERTY(int statisticsActiveTab READ GetStatisticsActiveTab NOTIFY signalConfigChanged)
     Q_PROPERTY(bool statisticsIncludeHidden READ GetStatisticsIncludeHidden NOTIFY signalConfigChanged)
     Q_PROPERTY(QString targetDetailsCoverSize READ GetTargetDetailsCoverSize NOTIFY signalConfigChanged)
-    Q_PROPERTY(bool targetDetailsExpandableInfoPanel READ GetTargetDetailsExpandableInfoPanel NOTIFY signalConfigChanged)
-    Q_PROPERTY(bool targetDetailsAlwaysExpandedInfoPanel READ GetTargetDetailsAlwaysExpandedInfoPanel NOTIFY signalConfigChanged)
+    Q_PROPERTY(QString targetDetailsInfoPanelStyle READ GetTargetDetailsInfoPanelStyle NOTIFY signalConfigChanged)
     Q_PROPERTY(QStringList targetDetailsEmulatorMetaFields READ GetTargetDetailsEmulatorMetaFields NOTIFY signalConfigChanged)
     Q_PROPERTY(QStringList targetDetailsSteamMetaFields READ GetTargetDetailsSteamMetaFields NOTIFY signalConfigChanged)
     Q_PROPERTY(bool automaticUpdateChecksEnabled READ GetAutomaticUpdateChecksEnabled NOTIFY signalConfigChanged)
@@ -142,8 +141,7 @@ public:
         StatisticsActiveTab,
         StatisticsIncludeHidden,
         TargetDetailsCoverSize,
-        TargetDetailsExpandableInfoPanel,
-        TargetDetailsAlwaysExpandedInfoPanel,
+        TargetDetailsInfoPanelStyle,
         TargetDetailsEmulatorMetaFields,
         TargetDetailsSteamMetaFields,
         AutomaticUpdateChecksEnabled,
@@ -241,8 +239,7 @@ public:
     inline int GetStatisticsActiveTab() const { return m_statisticsActiveTab; }
     inline bool GetStatisticsIncludeHidden() const { return m_statisticsIncludeHidden; }
     inline QString GetTargetDetailsCoverSize() const { return m_targetDetailsCoverSize; }
-    inline bool GetTargetDetailsExpandableInfoPanel() const { return m_targetDetailsExpandableInfoPanel; }
-    inline bool GetTargetDetailsAlwaysExpandedInfoPanel() const { return m_targetDetailsAlwaysExpandedInfoPanel; }
+    inline QString GetTargetDetailsInfoPanelStyle() const { return m_targetDetailsInfoPanelStyle; }
     inline QStringList GetTargetDetailsEmulatorMetaFields() const { return m_targetDetailsEmulatorMetaFields; }
     inline QStringList GetTargetDetailsSteamMetaFields() const { return m_targetDetailsSteamMetaFields; }
     inline bool GetAutomaticUpdateChecksEnabled() const { return m_automaticUpdateChecksEnabled; }
@@ -328,8 +325,7 @@ private:
     int m_statisticsActiveTab;
     bool m_statisticsIncludeHidden;
     QString m_targetDetailsCoverSize;
-    bool m_targetDetailsExpandableInfoPanel;
-    bool m_targetDetailsAlwaysExpandedInfoPanel;
+    QString m_targetDetailsInfoPanelStyle;
     QStringList m_targetDetailsEmulatorMetaFields;
     QStringList m_targetDetailsSteamMetaFields;
     bool m_automaticUpdateChecksEnabled;
@@ -377,4 +373,5 @@ private:
     bool SaveEncryptedWebApiKey(const QString &webApiKey);
     void LoadEncryptedValueState();
     QString NormalizeTheme(const QString &theme);
+    QString NormalizeInfoPanelStyle(const QString &style) const;
 };

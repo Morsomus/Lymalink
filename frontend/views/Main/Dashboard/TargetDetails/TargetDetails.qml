@@ -917,18 +917,19 @@ Item {
                     }
                 }
 
-                // Optional hover-expandable target information panel
+                // Target information panel style
                 Item {
                     id: id_infoPanel
 
-                    readonly property bool alwaysExpanded: ctxSettings.targetDetailsAlwaysExpandedInfoPanel
-                    readonly property bool panelEnabled: alwaysExpanded || ctxSettings.targetDetailsExpandableInfoPanel
+                    readonly property string panelStyle: ctxSettings.targetDetailsInfoPanelStyle
+                    readonly property bool alwaysExpanded: panelStyle === "panel"
+                    readonly property bool panelEnabled: panelStyle !== "text"
                     readonly property bool expanded: alwaysExpanded || hoverActive
                     readonly property int collapsedHeight: 30
                     readonly property int contentTopMargin: 8
                     property bool hoverActive: false
 
-                    onAlwaysExpandedChanged: {
+                    onPanelStyleChanged: {
                         id_infoPanelHoverTimer.stop()
                         hoverActive = false
                     }
