@@ -105,7 +105,7 @@ Item {
             Item {
                 id: id_logoSlot
 
-                property real animatedHeight: id_root.hideLogo ? 37 : (id_root.p_collapsed ? 64 : 220)
+                property real animatedHeight: id_root.hideLogo || id_root.p_collapsed ? 92 : 220
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: id_root.p_collapsed ? 64 : 220
@@ -120,7 +120,8 @@ Item {
                 }
 
                 Image {
-                    anchors.centerIn: parent
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: id_root.p_collapsed ? 34 : 0
                     width: Math.min(parent.width, id_root.p_collapsed ? 64 : 220)
                     height: Math.min(parent.height, id_root.p_collapsed ? 64 : 220)
                     opacity: id_root.hideLogo ? 0.0 : 1.0
@@ -139,7 +140,6 @@ Item {
             }
 
             Rectangle {
-                visible: !id_root.hideLogo
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
                 color: Themes.sidebar.colors.divider
@@ -147,6 +147,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.topMargin: id_root.hideLogo || id_root.p_collapsed ? 8 : 0
                 spacing: 6
 
                 SidebarButton {
