@@ -72,6 +72,17 @@ Item {
         }
     }
 
+    KeyboardNavigation {
+        id: id_keyboardNavigation
+
+        enabled: !id_root.showingAddTarget && !id_root.targetsReleasedToTray
+        p_scrollView: enabled && id_cardLayoutLoader.status === Loader.Ready ? id_cardLayoutLoader.item.p_scrollView : null
+        p_scrollingEnabled: id_root.showingTargetDetails || (id_root.activeLayout === "list" || id_root.activeLayout === "detailedList" ? ctxSettings.dashboardScrollableListDetailsView : ctxSettings.dashboardScrollableCardView)
+        p_pagingEnabled: !id_root.showingTargetDetails && id_root.totalTargetCount > 0
+        p_blocked: id_dashboardToolbar.p_keyboardNavigationBlocked || id_errorPopup.visible
+        onPageRequested: (direction) => id_root.goToPage(id_root.currentPage + direction)
+    }
+
     ListModel {
         id: id_targetModel
     }
@@ -216,6 +227,7 @@ Item {
     }
 
     function rebuildTargetPage() {
+        id_keyboardNavigation.stopScrolling()
         id_targetModel.clear()
 
         const startIndex = (id_root.currentPage - 1) * id_root.pageSize
@@ -229,6 +241,7 @@ Item {
     }
 
     function resetDashboardScroll() {
+        id_keyboardNavigation.stopScrolling()
         id_root.dashboardScrollLocation = 0
         if (id_cardLayoutLoader.status === Loader.Ready
             && id_cardLayoutLoader.item

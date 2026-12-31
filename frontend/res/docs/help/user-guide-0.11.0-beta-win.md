@@ -56,6 +56,17 @@
 ---
 
 ###
+### ⌨️ Keyboard Navigation
+
+|  |  |
+| --- | --- |
+| `Up` / `Down` | Scroll the current view. |
+| `Page Up` / `Page Down` | Scroll steps up / down. |
+| `Left` / `Right` | Change pages on the Dashboard. |
+
+---
+
+###
 ## 🎮 Managing Emulator Targets
 
 In Lymalink, a **Target** refers to any tracked item. The Emulator mode focuses on **Steam** based achievement file targets and may work with achievement files created by CODEX, RUNE, GOLDBERG, RELOADED, SmartSteamEmu, Tenoke, SOVEREIGN, ALI213 and NemirtingasGalaxyEmulator.

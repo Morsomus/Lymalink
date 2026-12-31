@@ -21,6 +21,7 @@ Item {
     property string p_listMode: "list"
     property var p_targetModel: null
     property real p_scrollLocation: 0
+    readonly property var p_scrollView: id_listView
 
     signal openTargetDetails(int appId, string targetType)
     signal backgroundClicked()
@@ -77,6 +78,7 @@ Item {
         spacing: 6
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        keyNavigationEnabled: false
 
         model: id_root.p_targetModel
 

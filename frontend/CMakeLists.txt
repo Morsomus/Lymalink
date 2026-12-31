@@ -169,6 +169,7 @@ qt_add_qml_module(Lymalink
         common/ConfirmationPopup.qml
         common/ErrorImage.qml
         common/ErrorPopup.qml
+        common/KeyboardNavigation.qml
         common/MarkdownDocumentPopup.qml
         custom/SteamImportAutoSyncPopup.qml
         views/Main/Dashboard/CardGrid/CardGrid.qml

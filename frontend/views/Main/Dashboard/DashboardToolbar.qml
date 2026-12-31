@@ -35,6 +35,10 @@ Item {
     property bool p_statisticsBusy: false
     property string p_statisticsSort: "title"
     property bool p_statisticsDescending: false
+    readonly property bool p_keyboardNavigationBlocked: id_root.activePanel !== ""
+        || id_root.targetDetailsActivePanel !== ""
+        || id_targetSettingsPopup.visible
+        || id_dashboardSettingsPopup.visible
 
     signal layoutSelected(string size)
     signal returnClicked()

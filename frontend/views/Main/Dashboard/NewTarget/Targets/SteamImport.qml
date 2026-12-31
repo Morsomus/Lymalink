@@ -510,6 +510,10 @@ Item {
     }
 
     // Imports view
+    KeyboardNavigation {
+        p_scrollView: id_parentFlickable
+    }
+
     Item {
         id: id_scrollView
 

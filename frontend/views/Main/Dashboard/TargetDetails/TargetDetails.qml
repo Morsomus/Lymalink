@@ -39,6 +39,7 @@ Item {
     property int p_globalColorStyle: 1
     property bool p_showAllHiddenAchievements: false
     property alias p_achievementModel: id_achievementList.model
+    readonly property var p_scrollView: id_achievementList
 
     signal achievementStateChanged(int appId)
     signal backgroundClicked()
@@ -1155,6 +1156,7 @@ Item {
         spacing: 1
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        keyNavigationEnabled: false
 
         TapHandler {
             acceptedButtons: Qt.LeftButton

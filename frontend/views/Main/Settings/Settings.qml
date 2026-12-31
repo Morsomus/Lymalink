@@ -958,6 +958,10 @@ Item {
         }
     }
 
+    KeyboardNavigation {
+        p_scrollView: id_settingsScrollView
+    }
+
     // Page
     ScrollView {
         id: id_settingsScrollView

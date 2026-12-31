@@ -22,6 +22,7 @@ Item {
     property var p_targetModel: null
     property real p_scrollLocation: 0
     readonly property real p_contentWidth: id_flowContainer.width
+    readonly property var p_scrollView: id_rootScrollView
 
     signal openTargetDetails(int appId, string targetType)
     signal backgroundClicked()

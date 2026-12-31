@@ -332,6 +332,11 @@ Item {
     ////////////////////////////// PUBLIC ///////////////////////////////
     /////////////////////////////////////////////////////////////////////
 
+    KeyboardNavigation {
+        p_scrollView: id_games
+        p_blocked: id_toolbar.p_keyboardNavigationBlocked
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 40
@@ -412,6 +417,7 @@ Item {
             clip: true
             model: id_root.filteredGames
             boundsBehavior: Flickable.StopAtBounds
+            keyNavigationEnabled: false
             onWidthChanged: positionViewAtBeginning()
             ScrollBar.vertical: CustomScrollBar {}
 

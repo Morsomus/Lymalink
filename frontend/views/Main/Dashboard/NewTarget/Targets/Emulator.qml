@@ -482,6 +482,10 @@ Item {
         opacity: 0
     }
 
+    KeyboardNavigation {
+        p_scrollView: id_parentFlickable
+    }
+
     Item {
         id: id_scrollView
 
