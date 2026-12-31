@@ -160,6 +160,7 @@ qt_add_qml_module(Lymalink
         common/CustomCheckBox.qml
         common/CustomComboBox.qml
         common/CustomScrollBar.qml
+        common/CustomSlider.qml
         common/CustomSwitch.qml
         common/CustomTabSelector.qml
         common/CustomTextField.qml

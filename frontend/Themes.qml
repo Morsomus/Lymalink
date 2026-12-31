@@ -79,6 +79,27 @@ QtObject {
         }
     }
 
+    // CustomSlider.qml
+    readonly property QtObject customSlider: QtObject {
+        readonly property QtObject colors: QtObject {
+            readonly property color track: id_themes.themeColor("#3d444c", "#d2d8de")
+            readonly property color trackDisabled: id_themes.themeColor("#2f343a", "#c2c8ce")
+            readonly property color fill: id_themes.themeColor("#3281bf", "#2f7ebc")
+            readonly property color handle: id_themes.themeColor("#d8d8d8", "#ffffff")
+            readonly property color handleHover: id_themes.themeColor("#eeeeee", "#f3f6f8")
+            readonly property color handlePressed: id_themes.themeColor("#b8c5cf", "#e8edf2")
+            readonly property color handleDisabled: id_themes.themeColor("#505860", "#e2e6ea")
+            readonly property color border: id_themes.themeColor("#5b6570", "#8c98a4")
+            readonly property color focus: id_themes.themeColor("#2e99d6", "#0f78b7")
+            readonly property color text: id_themes.themeColor("#d8d8d8", "#1f2933")
+            readonly property color textDisabled: id_themes.themeColor("#666677", "#667085")
+        }
+
+        readonly property QtObject fontSizes: QtObject {
+            readonly property int text: 13
+        }
+    }
+
     // CustomSwitch.qml
     readonly property QtObject customSwitch: QtObject {
         readonly property QtObject colors: QtObject {

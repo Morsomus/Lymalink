@@ -372,6 +372,13 @@ Item {
         ctxSettings.SaveValue(Settings.TargetTypeBadgeColorStyle, value)
     }
 
+    function saveDashboardRowsPerPage(slider, key, savedValue) {
+        const rowCount = Math.round(slider.value)
+        if (!slider.pressed && rowCount !== savedValue) {
+            ctxSettings.SaveValue(key, rowCount)
+        }
+    }
+
     function targetDetailsMetaFieldEnabled(targetType, field) {
         const fields = targetType === "Steam"
             ? ctxSettings.targetDetailsSteamMetaFields
@@ -1291,6 +1298,68 @@ Item {
                                 onActivated: (index) => id_root.saveProgressBarSelection(model[index])
                             }
                         }
+
+                        C_SettingDivider {}
+
+                        C_SettingRow {
+                            label: qsTr("Scrollable Card View")
+                            tooltip: qsTr("Enable scrolling in card views. When disabled, each page fits complete rows into the window.")
+
+                            CustomSwitch {
+                                checked: ctxSettings.dashboardScrollableCardView
+                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
+                                onToggled: ctxSettings.SaveValue(Settings.DashboardScrollableCardView, checked)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Card rows per page")
+                            tooltip: qsTr("Visible rows per page for all card views when scrolling is enabled")
+
+                            CustomSlider {
+                                id: id_dashboardCardRowsPerPage
+
+                                from: 2
+                                to: 15
+                                stepSize: 1
+                                value: ctxSettings.dashboardCardRowsPerPage
+                                enabled: ctxSettings.dashboardScrollableCardView
+                                Accessible.name: qsTr("Card rows per page")
+
+                                onMoved: id_root.saveDashboardRowsPerPage(id_dashboardCardRowsPerPage, Settings.DashboardCardRowsPerPage, ctxSettings.dashboardCardRowsPerPage)
+                                onPressedChanged: id_root.saveDashboardRowsPerPage(id_dashboardCardRowsPerPage, Settings.DashboardCardRowsPerPage, ctxSettings.dashboardCardRowsPerPage)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Scrollable List/Details View")
+                            tooltip: qsTr("Enable scrolling in List and Details views. When disabled, each page fits complete rows into the window.")
+
+                            CustomSwitch {
+                                checked: ctxSettings.dashboardScrollableListDetailsView
+                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
+                                onToggled: ctxSettings.SaveValue(Settings.DashboardScrollableListDetailsView, checked)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Rows per page")
+                            tooltip: qsTr("Visible rows per page for List and Details views when scrolling is enabled")
+
+                            CustomSlider {
+                                id: id_dashboardListDetailsRowsPerPage
+
+                                from: 2
+                                to: 50
+                                stepSize: 1
+                                value: ctxSettings.dashboardListDetailsRowsPerPage
+                                enabled: ctxSettings.dashboardScrollableListDetailsView
+                                Accessible.name: qsTr("List and Details rows per page")
+
+                                onMoved: id_root.saveDashboardRowsPerPage(id_dashboardListDetailsRowsPerPage, Settings.DashboardListDetailsRowsPerPage, ctxSettings.dashboardListDetailsRowsPerPage)
+                                onPressedChanged: id_root.saveDashboardRowsPerPage(id_dashboardListDetailsRowsPerPage, Settings.DashboardListDetailsRowsPerPage, ctxSettings.dashboardListDetailsRowsPerPage)
+                            }
+                        }
                     }
 
                     // Target Details
@@ -1472,6 +1541,10 @@ Item {
                         }
 
                         C_SettingRow {}
+
+                        C_SettingDivider {
+                            visible: ctxSettings.aiAssistantEnabled
+                        }
 
                         C_SettingRow {
                             label: qsTr("AI API protocol")
@@ -1710,6 +1783,10 @@ Item {
 
                         C_SettingRow {}
 
+                        C_SettingDivider {
+                            visible: ctxSettings.aiAssistantEnabled
+                        }
+
                         C_SettingRow {
                             label: qsTr("Microphone")
                             tooltip: qsTr("Recording device. Auto uses the system default, also used if the selected microphone is unavailable.")
@@ -1868,38 +1945,6 @@ Item {
                         }
 
                         C_SettingRow {
-                            label: qsTr("Web search")
-                            tooltip: qsTr("Enable web searches and page reading for AI responses.")
-                            visible: ctxSettings.aiAssistantEnabled
-                            CustomSwitch {
-                                checked: ctxSettings.aiAssistantWebEnabled
-                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
-                                CustomTooltip {
-                                    p_active: parent.hovered
-                                    p_delay: 600
-                                    p_text: parent.parent.tooltip
-                                }
-                                onToggled: id_root.saveAIAssistantSetting(Settings.AIAssistantWebEnabled, checked)
-                            }
-                        }
-
-                        C_SettingRow {
-                            label: qsTr("Show errors")
-                            visible: ctxSettings.aiAssistantEnabled
-                            tooltip: qsTr("Show errors in the assistant window.")
-                            CustomSwitch {
-                                checked: ctxSettings.aiAssistantShowErrors
-                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
-                                CustomTooltip {
-                                    p_active: parent.hovered
-                                    p_delay: 600
-                                    p_text: parent.parent.tooltip
-                                }
-                                onToggled: id_root.saveAIAssistantSetting(Settings.AIAssistantShowErrors, checked)
-                            }
-                        }
-
-                        C_SettingRow {
                             label: qsTr("Spoken language")
                             tooltip: qsTr("Language used for speech recognition. Auto detects the spoken language.")
                             visible: ctxSettings.aiAssistantEnabled
@@ -1939,6 +1984,46 @@ Item {
                                 p_tooltipText: parent.tooltip
                                 onActivated: (index) => id_root.saveAIAssistantSetting(Settings.AIAssistantLanguage, model[index].answer)
                             }
+                        }
+
+                        C_SettingDivider {
+                            visible: ctxSettings.aiAssistantEnabled
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Web search")
+                            tooltip: qsTr("Enable web searches and page reading for AI responses.")
+                            visible: ctxSettings.aiAssistantEnabled
+                            CustomSwitch {
+                                checked: ctxSettings.aiAssistantWebEnabled
+                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onToggled: id_root.saveAIAssistantSetting(Settings.AIAssistantWebEnabled, checked)
+                            }
+                        }
+
+                        C_SettingRow {
+                            label: qsTr("Show errors")
+                            visible: ctxSettings.aiAssistantEnabled
+                            tooltip: qsTr("Show errors in the assistant window.")
+                            CustomSwitch {
+                                checked: ctxSettings.aiAssistantShowErrors
+                                text: checked ? qsTr("Enabled") : qsTr("Disabled")
+                                CustomTooltip {
+                                    p_active: parent.hovered
+                                    p_delay: 600
+                                    p_text: parent.parent.tooltip
+                                }
+                                onToggled: id_root.saveAIAssistantSetting(Settings.AIAssistantShowErrors, checked)
+                            }
+                        }
+
+                        C_SettingDivider {
+                            visible: ctxSettings.aiAssistantEnabled
                         }
 
                         C_SettingRow {

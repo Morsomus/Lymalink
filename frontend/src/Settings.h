@@ -58,6 +58,10 @@ class Settings : public QObject
     Q_PROPERTY(QStringList dashboardToolbarFilters READ GetDashboardToolbarFilters NOTIFY signalConfigChanged)
     Q_PROPERTY(bool dashboardToolbarSortDescending READ GetDashboardToolbarSortDescending NOTIFY signalConfigChanged)
     Q_PROPERTY(QString dashboardToolbarLayout READ GetDashboardToolbarLayout NOTIFY signalConfigChanged)
+    Q_PROPERTY(bool dashboardScrollableCardView READ GetDashboardScrollableCardView NOTIFY signalConfigChanged)
+    Q_PROPERTY(int dashboardCardRowsPerPage READ GetDashboardCardRowsPerPage NOTIFY signalConfigChanged)
+    Q_PROPERTY(bool dashboardScrollableListDetailsView READ GetDashboardScrollableListDetailsView NOTIFY signalConfigChanged)
+    Q_PROPERTY(int dashboardListDetailsRowsPerPage READ GetDashboardListDetailsRowsPerPage NOTIFY signalConfigChanged)
     Q_PROPERTY(QString statisticsToolbarSort READ GetStatisticsToolbarSort NOTIFY signalConfigChanged)
     Q_PROPERTY(bool statisticsToolbarSortDescending READ GetStatisticsToolbarSortDescending NOTIFY signalConfigChanged)
     Q_PROPERTY(int statisticsActiveTab READ GetStatisticsActiveTab NOTIFY signalConfigChanged)
@@ -172,7 +176,11 @@ public:
         AIAssistantTranscriptionModel,
         AIAssistantTranscriptionApiKey,
         AIAssistantMaxTokens,
-        AIAssistantOverlayAutoScroll
+        AIAssistantOverlayAutoScroll,
+        DashboardScrollableCardView,
+        DashboardCardRowsPerPage,
+        DashboardScrollableListDetailsView,
+        DashboardListDetailsRowsPerPage
     };
     Q_ENUM(Key)
 
@@ -234,6 +242,10 @@ public:
     inline QStringList GetDashboardToolbarFilters() const { return m_dashboardToolbarFilters; }
     inline bool GetDashboardToolbarSortDescending() const { return m_dashboardToolbarSortDescending; }
     inline QString GetDashboardToolbarLayout() const { return m_dashboardToolbarLayout; }
+    inline bool GetDashboardScrollableCardView() const { return m_dashboardScrollableCardView; }
+    inline int GetDashboardCardRowsPerPage() const { return m_dashboardCardRowsPerPage; }
+    inline bool GetDashboardScrollableListDetailsView() const { return m_dashboardScrollableListDetailsView; }
+    inline int GetDashboardListDetailsRowsPerPage() const { return m_dashboardListDetailsRowsPerPage; }
     inline QString GetStatisticsToolbarSort() const { return m_statisticsToolbarSort; }
     inline bool GetStatisticsToolbarSortDescending() const { return m_statisticsToolbarSortDescending; }
     inline int GetStatisticsActiveTab() const { return m_statisticsActiveTab; }
@@ -320,6 +332,10 @@ private:
     QStringList m_dashboardToolbarFilters;
     bool m_dashboardToolbarSortDescending;
     QString m_dashboardToolbarLayout;
+    bool m_dashboardScrollableCardView;
+    int m_dashboardCardRowsPerPage;
+    bool m_dashboardScrollableListDetailsView;
+    int m_dashboardListDetailsRowsPerPage;
     QString m_statisticsToolbarSort;
     bool m_statisticsToolbarSortDescending;
     int m_statisticsActiveTab;

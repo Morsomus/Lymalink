@@ -279,6 +279,10 @@ bool Settings::LoadConfig()
     m_dashboardToolbarFilters = m_settings.value("ToolbarFilters", m_dashboardToolbarFilters).toStringList();
     m_dashboardToolbarSortDescending = m_settings.value("ToolbarSortDescending", m_dashboardToolbarSortDescending).toBool();
     m_dashboardToolbarLayout = m_settings.value("ToolbarLayout", m_dashboardToolbarLayout).toString();
+    m_dashboardScrollableCardView = m_settings.value("ScrollableCardView", m_dashboardScrollableCardView).toBool();
+    m_dashboardCardRowsPerPage = m_settings.value("CardRowsPerPage", m_dashboardCardRowsPerPage).toInt();
+    m_dashboardScrollableListDetailsView = m_settings.value("ScrollableListDetailsView", m_dashboardScrollableListDetailsView).toBool();
+    m_dashboardListDetailsRowsPerPage = m_settings.value("ListDetailsRowsPerPage", m_dashboardListDetailsRowsPerPage).toInt();
     m_targetDetailsCoverSize = m_settings.value("TargetDetailsCoverSize", m_targetDetailsCoverSize).toString().toLower();
     m_targetDetailsInfoPanelStyle = NormalizeInfoPanelStyle(m_settings.value("TargetDetailsInfoPanelStyle", m_targetDetailsInfoPanelStyle).toString());
     m_targetDetailsEmulatorMetaFields = m_settings.value("TargetDetailsEmulatorMetaFields", m_targetDetailsEmulatorMetaFields).toStringList();
@@ -620,6 +624,38 @@ bool Settings::SaveValue(Key key, const QVariant &value, bool emitSignal)
             group = GROUP_DASHBOARD;
             settingsKey = "ToolbarLayout";
             settingsValue = m_dashboardToolbarLayout;
+            break;
+        }
+        case DashboardScrollableCardView:
+        {
+            m_dashboardScrollableCardView = value.toBool();
+            group = GROUP_DASHBOARD;
+            settingsKey = "ScrollableCardView";
+            settingsValue = m_dashboardScrollableCardView;
+            break;
+        }
+        case DashboardCardRowsPerPage:
+        {
+            m_dashboardCardRowsPerPage = qBound(2, value.toInt(), 15);
+            group = GROUP_DASHBOARD;
+            settingsKey = "CardRowsPerPage";
+            settingsValue = m_dashboardCardRowsPerPage;
+            break;
+        }
+        case DashboardScrollableListDetailsView:
+        {
+            m_dashboardScrollableListDetailsView = value.toBool();
+            group = GROUP_DASHBOARD;
+            settingsKey = "ScrollableListDetailsView";
+            settingsValue = m_dashboardScrollableListDetailsView;
+            break;
+        }
+        case DashboardListDetailsRowsPerPage:
+        {
+            m_dashboardListDetailsRowsPerPage = qBound(2, value.toInt(), 50);
+            group = GROUP_DASHBOARD;
+            settingsKey = "ListDetailsRowsPerPage";
+            settingsValue = m_dashboardListDetailsRowsPerPage;
             break;
         }
         case StatisticsToolbarSort:
@@ -1072,6 +1108,10 @@ void Settings::SetDefaults()
     m_dashboardToolbarFilters = QStringList{"none"};
     m_dashboardToolbarSortDescending = false;
     m_dashboardToolbarLayout = "defaultCardGrid";
+    m_dashboardScrollableCardView = false;
+    m_dashboardCardRowsPerPage = 4;
+    m_dashboardScrollableListDetailsView = false;
+    m_dashboardListDetailsRowsPerPage = 15;
     m_statisticsToolbarSort = "title";
     m_statisticsToolbarSortDescending = false;
     m_statisticsActiveTab = 0;
@@ -1362,6 +1402,10 @@ void Settings::SavePlainValues()
     m_settings.setValue("ToolbarFilters", m_dashboardToolbarFilters);
     m_settings.setValue("ToolbarSortDescending", m_dashboardToolbarSortDescending);
     m_settings.setValue("ToolbarLayout", m_dashboardToolbarLayout);
+    m_settings.setValue("ScrollableCardView", m_dashboardScrollableCardView);
+    m_settings.setValue("CardRowsPerPage", m_dashboardCardRowsPerPage);
+    m_settings.setValue("ScrollableListDetailsView", m_dashboardScrollableListDetailsView);
+    m_settings.setValue("ListDetailsRowsPerPage", m_dashboardListDetailsRowsPerPage);
     m_settings.setValue("TargetDetailsCoverSize", m_targetDetailsCoverSize);
     m_settings.setValue("TargetDetailsInfoPanelStyle", m_targetDetailsInfoPanelStyle);
     m_settings.setValue("TargetDetailsEmulatorMetaFields", m_targetDetailsEmulatorMetaFields);

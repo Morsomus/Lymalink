@@ -21,6 +21,7 @@ Item {
     property string p_gridSize: "defaultCardGrid"   // "largeCardGrid" | "defaultCardGrid" | "smallCardGrid"
     property var p_targetModel: null
     property real p_scrollLocation: 0
+    readonly property real p_contentWidth: id_flowContainer.width
 
     signal openTargetDetails(int appId, string targetType)
     signal backgroundClicked()
@@ -120,7 +121,8 @@ Item {
         ScrollBar.vertical: CustomScrollBar {
             id: id_verticalScrollBar
 
-            policy: ScrollBar.AsNeeded
+            policy: ctxSettings.dashboardScrollableCardView ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+            visible: ctxSettings.dashboardScrollableCardView && size < 1.0
         }
         contentHeight: id_flowContainer.height  // explicit so ScrollView knows when to show the scrollbar
         clip: true
@@ -137,7 +139,7 @@ Item {
         Item {
             id: id_flowContainer
 
-            width: id_rootScrollView.availableWidth - (id_root.hasVerticalScroll ? 30 : 0)
+            width: id_rootScrollView.availableWidth - (ctxSettings.dashboardScrollableCardView && id_root.hasVerticalScroll ? 30 : 0)
             height: id_flow.implicitHeight + id_flow.topPadding
 
             Behavior on height {

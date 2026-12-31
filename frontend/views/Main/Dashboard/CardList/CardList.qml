@@ -86,7 +86,8 @@ Item {
         }
 
         ScrollBar.vertical: CustomScrollBar {
-            policy: ScrollBar.AsNeeded
+            policy: ctxSettings.dashboardScrollableListDetailsView ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+            visible: ctxSettings.dashboardScrollableListDetailsView && size < 1.0
         }
 
         delegate: DelegateChooser {

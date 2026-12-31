@@ -29,6 +29,7 @@ Item {
     property var filteredTargets: []
     property int currentPage: 1
     readonly property int pageSize: calculatePageSize()
+    property int appliedPageSize: 0
     property int totalPages: 1
     property int totalTargetCount: 0
     property bool targetsReleasedToTray: false
@@ -54,6 +55,7 @@ Item {
     readonly property var activeTargetIds: backendServiceReady ? ctxBackendService.activeTargetIds : []
     readonly property bool anyTargetIsActive: activeTargetIds.length > 0
 
+    onPageSizeChanged: id_layoutRefreshTimer.restart()
     onShowingTargetDetailsChanged: {
         id_dashboardToolbar.closeOpenPanels()
         if (!showingTargetDetails) {
@@ -91,7 +93,11 @@ Item {
 
         interval: 250
         repeat: false
-        onTriggered: id_root.recalculatePaging(false)
+        onTriggered: {
+            if (!id_root.targetsReleasedToTray && !id_root.showingTargetDetails && !id_root.showingAddTarget && id_root.pageSize !== id_root.appliedPageSize) {
+                id_root.recalculatePaging(false)
+            }
+        }
     }
 
     Timer {
@@ -150,32 +156,38 @@ Item {
     }
 
     function calculatePageSize() {
-        switch (id_root.activeLayout) {
-            case "largeCardGrid":
-                return id_root.calculateGridPageSize(240, 16, 4)
-            case "smallCardGrid":
-                return id_root.calculateGridPageSize(152, 16, 6)
-            case "defaultCardGrid":
-                return id_root.calculateGridPageSize(200, 16, 4)
-            case "detailedList":
-                return 25
-            case "list":
-                return 50
-            default:
-                return 50
+        const isList = id_root.activeLayout === "list" || id_root.activeLayout === "detailedList"
+        const cardWidth = id_root.activeLayout === "largeCardGrid" ? 240 : id_root.activeLayout === "smallCardGrid" ? 152 : 200
+        const rowHeight = isList
+            ? (id_root.activeLayout === "detailedList" ? 136 : 64)
+            : (id_root.activeLayout === "largeCardGrid" ? 360 : id_root.activeLayout === "smallCardGrid" ? 228 : 300)
+        const spacing = isList ? 6 : 16
+        const availableWidth = id_cardLayoutLoader.item && !isList && typeof id_cardLayoutLoader.item.p_contentWidth === "number"
+            ? id_cardLayoutLoader.item.p_contentWidth
+            : id_cardLayoutLoader.width
+        const columns = isList ? 1 : Math.max(1, Math.floor((availableWidth + spacing) / (cardWidth + spacing)))
+        const scrollable = isList ? ctxSettings.dashboardScrollableListDetailsView : ctxSettings.dashboardScrollableCardView
+        if (scrollable) {
+            const rowsPerPage = isList ? ctxSettings.dashboardListDetailsRowsPerPage : ctxSettings.dashboardCardRowsPerPage
+            return columns * rowsPerPage
         }
-    }
 
-    function calculateGridPageSize(cardWidth, spacing, rows) {
-        const availableWidth = id_cardLayoutLoader ? id_cardLayoutLoader.width : 0
-        const columns = Math.max(1, Math.floor((availableWidth + spacing) / (cardWidth + spacing)))
-        return Math.max(1, columns * rows)
+        // Measure the existing layout without depending on pager visibility
+        const availableHeight = id_dashboardLayout.height - id_dashboardToolbar.height - 1 - 2 * id_dashboardLayout.spacing
+        const padding = isList ? 0 : 12 // Flow top padding plus the original container padding
+        let rows = Math.max(1, Math.floor((availableHeight - padding + spacing) / (rowHeight + spacing)))
+        if (id_root.totalTargetCount > columns * rows) {
+            rows = Math.max(1, Math.floor((availableHeight - 36 - id_dashboardLayout.spacing - padding + spacing) / (rowHeight + spacing)))
+        }
+        return columns * rows
     }
 
     function recalculatePaging(resetScroll) {
+        id_layoutRefreshTimer.stop()
         id_root.totalPages = Math.max(1, Math.ceil(id_root.totalTargetCount / id_root.pageSize))
         id_root.currentPage = Math.max(1, Math.min(id_root.currentPage, id_root.totalPages))
         id_root.rebuildTargetPage()
+        id_root.appliedPageSize = id_root.pageSize
 
         if (resetScroll) {
             id_root.resetDashboardScroll()
@@ -962,6 +974,8 @@ Item {
     /////////////////////////////////////////////////////////////////////
 
     ColumnLayout {
+        id: id_dashboardLayout
+
         anchors.fill: parent
         anchors.margins: 40
         anchors.topMargin: 48
@@ -1181,12 +1195,7 @@ Item {
                 if (typeof item.openTargetDetails !== "undefined") {
                     item.openTargetDetails.connect(id_root.onTargetSelected)
                 }
-            }
-
-            onWidthChanged: {
-                if (id_root.activeLayout === "smallCardGrid" || id_root.activeLayout === "defaultCardGrid") {
-                    id_layoutRefreshTimer.restart()
-                }
+                id_layoutRefreshTimer.restart()
             }
         }
 
